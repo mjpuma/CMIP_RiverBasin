@@ -47,3 +47,43 @@ def basin_mean(data, weights):
     if not bool((w>0).any()):
         raise ValueError('No basin overlap')
     return data.weighted(w).mean(('lat','lon'),skipna=True)
+
+def weights_from_dataset(source, variable, normalized, geometry):
+    """Read CF bounds, align them to normalized centers, and crop to basin extent.
+
+    No inferred bounds: require explicit CF coordinate bounds. Cells crossing
+    the antimeridian are rejected if selected.
+    """
+    original=source[variable]
+    def bounds(axis, aliases):
+        name=next((n for n in aliases if n in original.dims),None)
+        if name is None:
+            raise ValueError(f'Missing {axis} dimension')
+        coord=source[name]
+        bound_name=coord.attrs.get('bounds')
+        if not bound_name or bound_name not in source:
+            raise ValueError(f'Explicit CF bounds required for {name}')
+        b=source[bound_name]
+        other=[d for d in b.dims if d!=name]
+        if len(other)!=1 or b.sizes[other[0]]!=2:
+            raise ValueError(f'Unexpected bounds dimensions for {name}')
+        values=np.asarray(b.transpose(name,other[0]),float)
+        centers=np.asarray(coord,float)
+        if axis=='lon':
+            new=(centers+180)%360-180
+            values=new[:,None]+(values-centers[:,None]+180)%360-180
+            centers=new
+        order=np.argsort(centers)
+        np.testing.assert_allclose(centers[order],normalized[axis].values)
+        return np.sort(values[order],axis=1)
+    latb=bounds('lat',('lat','latitude'))
+    lonb=bounds('lon',('lon','longitude'))
+    west,south,east,north=geometry.bounds
+    yi=(latb[:,1]>south)&(latb[:,0]<north)
+    xi=(lonb[:,1]>west)&(lonb[:,0]<east)
+    if not yi.any() or not xi.any():
+        raise ValueError('No grid cells overlap polygon extent')
+    result=fractional_weights(latb[yi],lonb[xi],geometry,normalized.lat.values[yi],normalized.lon.values[xi])
+    if not bool((result.basin_fraction>0).any()):
+        raise ValueError('No positive basin overlap')
+    return result

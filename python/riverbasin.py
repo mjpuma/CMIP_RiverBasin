@@ -72,6 +72,7 @@ def main(default_var=None, default_conversion='none', require_region=False, hist
     p.add_argument('--output',required=True)
     p.add_argument('--bbox',nargs=4,type=float,metavar=('WEST','EAST','SOUTH','NORTH'))
     p.add_argument('--shapefile')
+    p.add_argument('--weighting',choices=['center','fractional'],default='center')
     p.add_argument('--feature-index',type=int,help='Zero-based polygon row; default union')
     p.add_argument('--start-year',type=int)
     p.add_argument('--end-year',type=int)
@@ -83,8 +84,13 @@ def main(default_var=None, default_conversion='none', require_region=False, hist
         p.error('Supply historical and future input files')
     if args.feature_index is not None and not args.shapefile:
         p.error('--feature-index requires --shapefile')
+    if args.weighting == 'fractional' and not args.shapefile:
+        p.error('Fractional weighting requires --shapefile')
+    if args.weighting == 'fractional' and args.bbox:
+        p.error('Fractional weighting currently accepts a polygon only')
     with ExitStack() as stack:
-        arrays=[normalize(stack.enter_context(xr.open_dataset(f,decode_times=True))[args.variable]) for f in args.inputs]
+        sources=[stack.enter_context(xr.open_dataset(f,decode_times=True)) for f in args.inputs]
+        arrays=[normalize(source[args.variable]) for source in sources]
         a=xr.concat(arrays,dim='time',join='exact') if len(arrays)>1 else arrays[0]
         a=monthly(a,args.conversion)
         if args.start_year is not None:
@@ -93,8 +99,31 @@ def main(default_var=None, default_conversion='none', require_region=False, hist
             a=a.where(a.time.dt.year<=args.end_year,drop=True)
         if not a.sizes['time']:
             raise ValueError('No selected time records')
-        ds=summarize(a,spatial_mask(a,args.bbox,args.shapefile,args.feature_index))
+        if args.weighting == 'fractional':
+            from basin_weights import weights_from_dataset, basin_mean
+            import geopandas as gpd
+            features=gpd.read_file(args.shapefile)
+            if features.crs is None:
+                raise ValueError('Polygon CRS required')
+            features=features.to_crs(4326)
+            geom=features.geometry.iloc[args.feature_index] if args.feature_index is not None else features.geometry.union_all()
+            weights=weights_from_dataset(sources[0],args.variable,a,geom)
+            for source in sources[1:]:
+                other=weights_from_dataset(source,args.variable,a,geom)
+                xr.testing.assert_allclose(weights,other)
+            a=a.sel(lat=weights.lat,lon=weights.lon)
+            grid=a.where(weights.basin_fraction>0)
+            w=weights.cell_area*weights.basin_fraction
+            coverage=w.where(grid.notnull()).sum(('lat','lon'))/w.sum()
+            ds=weights.assign(clim_grid=grid,clim_var_ave=basin_mean(grid,weights),valid_area_fraction=coverage,basin_mask=(weights.basin_fraction>0).astype('int8'))
+        else:
+            ds=summarize(a,spatial_mask(a,args.bbox,args.shapefile,args.feature_index))
+        ds.attrs['weighting']=args.weighting
+        ds.attrs['source_files']='; '.join(args.inputs)
         ds.attrs['source_variable']=args.variable
         from pathlib import Path
         Path(args.output).parent.mkdir(parents=True,exist_ok=True)
         ds.to_netcdf(args.output)
+
+if __name__ == '__main__':
+    main()
