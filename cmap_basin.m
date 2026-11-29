@@ -431,6 +431,7 @@ for curryear=cmap_years;
         
         % Identify month
         yrcut=find(mon_vect==currmonth & yr_vect==curryear);
+        assert(isscalar(yrcut), 'Expected exactly one record for %d-%02d', curryear, currmonth);
         
         % Open netcdf data structures for these files
         cmap_varold=ncread([basefolder cmapfilename],var_name,...
@@ -468,8 +469,8 @@ for curryear=cmap_years;
         cosmean = double(cosmean);
         cosgrid = double(cosgrid);
         
-        VAR_cmap(i_year,i_mon)=cosmean*eomday(cmap_years(i_year),i_mon);
-        VAR_cmap_grid(i_year,i_mon,:,:)=cmap_var*eomday(cmap_years(i_year),i_mon);%datagrid*eomday(cmap_years(i_year),i_mon);
+        VAR_cmap(i_year,i_mon)=cosmean*eomday(curryear,currmonth);
+        VAR_cmap_grid(i_year,i_mon,:,:)=cmap_var*eomday(curryear,currmonth);%datagrid*eomday(curryear,currmonth);
         
     end % month loop
 

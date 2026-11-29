@@ -351,7 +351,8 @@ for i_model=1:size(model_names,1)          % MODEL LOOP
     % Save output for current model
     % not enough room for grids in dropbox.........
     if out_flag==1
-        save(['CMIP5_FullGrid/' var_name  '.'  modname '.' scen_name1 '-' scen_name2 '.ar5.monmean.mat'],'-struct','ar5data','-v7.3');
+        if ~exist(output_folder,'dir'), mkdir(output_folder); end
+        save([output_folder var_name  '.'  modname '.' scen_name1 '-' scen_name2 '.ar5.monmean.mat'],'-struct','ar5data','-v7.3');
     end
     
     clear ar5data

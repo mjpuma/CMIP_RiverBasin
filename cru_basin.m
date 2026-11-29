@@ -443,6 +443,7 @@ for curryear=cru_years
         
         % Identify month
         yrcut=find(mon_vect==currmonth & yr_vect==curryear);
+        assert(isscalar(yrcut), 'Expected exactly one record for %d-%02d', curryear, currmonth);
         
         % Open netcdf data structures for these files
         cru_var=ncread([basefolder 'cru3_10/' crufilename],var_name,...

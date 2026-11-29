@@ -427,6 +427,7 @@ for curryear=gpcp_years;
         
         % Identify month
         yrcut=find(mon_vect==currmonth & yr_vect==curryear);
+        assert(isscalar(yrcut), 'Expected exactly one record for %d-%02d', curryear, currmonth);
         
         % Open netcdf data structures for these files
         gpcp_varold=ncread([basefolder gpcpfilename],var_name,...
@@ -475,8 +476,8 @@ for curryear=gpcp_years;
         cosmean = double(cosmean);
         cosgrid = double(cosgrid);
         
-        VAR_gpcp(i_year,i_mon)=cosmean*eomday(gpcp_years(i_year),i_mon);
-        VAR_gpcp_grid(i_year,i_mon,:,:)=flipud(gpcp_var)*eomday(gpcp_years(i_year),i_mon);%datagrid*eomday(gpcp_years(i_year),i_mon);
+        VAR_gpcp(i_year,i_mon)=cosmean*eomday(curryear,currmonth);
+        VAR_gpcp_grid(i_year,i_mon,:,:)=flipud(gpcp_var)*eomday(curryear,currmonth);%datagrid*eomday(curryear,currmonth);
         
     end % month loop
 
