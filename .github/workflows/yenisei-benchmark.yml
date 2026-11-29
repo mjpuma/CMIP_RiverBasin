@@ -1,9 +1,5 @@
 name: CMIP7 Yenisei benchmark
 on:
-  push:
-    paths:
-      - 'python/yenisei_benchmark.py'
-      - '.github/workflows/yenisei-benchmark.yml'
   workflow_dispatch:
 permissions:
   contents: read
