@@ -1,4 +1,5 @@
 """First CMIP7 Yenisei benchmark. Downloads official inputs; fail closed on QC."""
+import argparse
 import hashlib
 import json
 from pathlib import Path
@@ -13,7 +14,8 @@ import xarray as xr
 from intake_esgf import ESGFCatalog
 
 OUT=Path('results/yenisei')
-OUT.mkdir(parents=True,exist_ok=True)
+PROJECT='CMIP7'
+END_YEAR=2010
 URL='https://grdc.bafg.de/downloads/GRDC_Major_River_Basins_shp.zip'
 
 def save(name,obj):
@@ -63,20 +65,33 @@ def basin():
 
 def climate():
     q=dict(project='CMIP7',experiment_id='historical',variable_id='tas',frequency='mon',region='glb',variable_branding_suffix='tavg-h2m-hxy-u')
-    cat=ESGFCatalog().search(file_start='1981-01-01',file_end='2010-12-31',**q)
+    model_field,member_field,preferred_model,preferred_member,grid_fields='source_id','variant_label','CanESM5-1','r1i1p1f1',['grid_label']
+    if PROJECT=='CMIP5':
+        q=dict(project='CMIP5',experiment='historical',variable='tas',time_frequency='mon',cmor_table='Amon',model='CanESM2')
+        model_field,member_field,preferred_model,preferred_member,grid_fields='model','ensemble','CanESM2','r1i1p1',[]
+    from intake_esgf import conf
+    from intake_esgf.exceptions import NoSearchResults
+    save('query.json',q)
+    if PROJECT=='CMIP5':
+        conf.set(no_indices=True,indices={'ESGF2-US-1.5-Catalog':True,'esgf.ceda.ac.uk':True,'esgf-data.dkrz.de':True,'esgf-node.ipsl.upmc.fr':True})
+    try:
+        cat=ESGFCatalog().search(file_start='1981-01-01',file_end=f'{END_YEAR}-12-31',**q)
+    except NoSearchResults:
+        save('catalog.json',{'query':q,'records':[],'status':'no_search_results'})
+        raise
     records=json.loads(cat.df.to_json(orient='records'))
     save('catalog.json',{'query':q,'records':records})
     # Select only from records actually returned, never infer a member or grid.
     candidates=cat.df.copy()
-    candidates['model_rank']=(candidates.source_id!='CanESM5-1').astype(int)
-    candidates['member_rank']=(candidates.variant_label!='r1i1p1f1').astype(int)
-    candidates=candidates.sort_values(['model_rank','member_rank','source_id','variant_label','grid_label'])
+    candidates['model_rank']=(candidates[model_field]!=preferred_model).astype(int)
+    candidates['member_rank']=(candidates[member_field]!=preferred_member).astype(int)
+    candidates=candidates.sort_values(['model_rank','member_rank',model_field,member_field]+grid_fields)
     selected=candidates.iloc[0]
     cat.df=cat.df.loc[[selected.name]].copy()
     if len(cat.df)!=1:
         raise ValueError('Selection is not unique')
     save('selected_dataset.json',json.loads(cat.df.to_json(orient='records'))[0])
-    print('Selected:',selected.source_id,selected.variant_label,selected.grid_label,flush=True)
+    print('Selected:',selected[model_field],selected[member_field],*[selected[g] for g in grid_fields],flush=True)
     paths=cat.to_path_dict(prefer_streaming=False,minimal_keys=False)
     if len(paths)!=1:
         raise ValueError('Expected exactly one dataset')
@@ -93,13 +108,21 @@ def climate():
     return files
 
 def main():
+    global OUT,PROJECT,END_YEAR
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--project',choices=['CMIP5','CMIP7'],default='CMIP7')
+    args=parser.parse_args()
+    PROJECT=args.project
+    END_YEAR=2005 if PROJECT=='CMIP5' else 2010
+    OUT=Path('results/yenisei_cmip5' if PROJECT=='CMIP5' else 'results/yenisei')
+    OUT.mkdir(parents=True,exist_ok=True)
     files=climate()
     polygon,area=basin()
     for method in ['fractional','center']:
         dest=OUT/f'{method}.nc'
-        subprocess.run([sys.executable,'python/riverbasin.py',*map(str,files),'--variable','tas','--shapefile',str(polygon),'--weighting',method,'--start-year','1981','--end-year','2010','--conversion','kelvin-to-celsius','--output',str(dest)],check=True)
+        subprocess.run([sys.executable,'python/riverbasin.py',*map(str,files),'--variable','tas','--shapefile',str(polygon),'--weighting',method,'--start-year','1981','--end-year',str(END_YEAR),'--conversion','kelvin-to-celsius','--output',str(dest)],check=True)
     with xr.open_dataset(OUT/'fractional.nc') as f, xr.open_dataset(OUT/'center.nc') as c:
-        expected=np.arange(1981*12+1,2010*12+13)
+        expected=np.arange(1981*12+1,END_YEAR*12+13)
         for ds in (f,c):
             np.testing.assert_array_equal(ds.time.dt.year.values*12+ds.time.dt.month.values,expected)
         closure=float((f.cell_area*f.basin_fraction).sum())/(area*1e6)
@@ -111,7 +134,7 @@ def main():
         a,b=xr.align(f.clim_var_ave,c.clim_var_ave,join='exact')
         if not np.isfinite(a.values).all() or not np.isfinite(b.values).all():
             raise ValueError('Missing basin means')
-        summary={'months':len(expected),'area_closure':closure,'minimum_coverage':coverage,'fractional_mean_c':float(a.mean()),'center_mean_c':float(b.mean()),'mean_difference_c':float((a-b).mean()),'rmse_difference_c':float(np.sqrt(((a-b)**2).mean())),'monthly_climatology_c':a.groupby('time.month').mean().values.tolist()}
+        summary={'project':PROJECT,'end_year':END_YEAR,'months':len(expected),'area_closure':closure,'minimum_coverage':coverage,'fractional_mean_c':float(a.mean()),'center_mean_c':float(b.mean()),'mean_difference_c':float((a-b).mean()),'rmse_difference_c':float(np.sqrt(((a-b)**2).mean())),'monthly_climatology_c':a.groupby('time.month').mean().values.tolist()}
         save('summary.json',summary)
         print(json.dumps(summary,indent=2),flush=True)
         import pandas as pd

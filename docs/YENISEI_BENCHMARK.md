@@ -10,3 +10,7 @@
 6. Record calendar, grid, native units, basin polygon provenance, model/member/version and software commit. Reject incomplete selected periods and investigate low spatial coverage.
 
 Current limitations: rectilinear CF-bounded grids only; no verified CMIP7 run yet. Catalog queries and real data require network access. The protocol does not assert availability of any particular model or period.
+
+## CMIP5 baseline
+
+Run `python python/yenisei_benchmark.py --project CMIP5`. The historical interval is 1981–2005 (300 months). Prefer CanESM2 r1i1p1, selecting from actual catalog records for CanESM2; no substitution of a different model. CMIP5 uses model, ensemble, experiment, variable, cmor_table, and time_frequency rather than CMIP7 facets. The legacy MATLAB script calls coswt and uses a WRI watershed polygon; the modern benchmark uses the GRDC polygon and cosine-latitude center weighting as a methodological analogue, not verified MATLAB parity. Exact reproduction requires the original WRI geometry, original input files, coswt implementation and reference MATLAB output. The same geometry and fractional weighting QC are used for both generations. No CMIP5 result is asserted until the workflow completes.
