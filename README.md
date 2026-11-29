@@ -1,18 +1,215 @@
 # CMIP River Basin
-Generation-independent river-basin climate analysis for CMIP5, CMIP6 and CMIP7.
 
-**Research software in development.** CMIP7 compatibility is a design goal, not yet established by validation against released model files.
+**A generation-independent framework for river-basin climate analysis across CMIP5, CMIP6 and CMIP7**
 
-## Layout
-- Original root-level MATLAB scripts: legacy CMIP5 workflow.
-- `python/`: initial NetCDF extraction, basin averages, period comparisons, plotting and tests.
-- `python/cmip_catalog.py`: ESGF catalog discovery via intake-esgf for CMIP6/7 where supported.
-- `python/basin_weights.py`: fractional polygon overlap and cell-area-weighted reduction on rectilinear grids.
-- `docs/ROADMAP.md`: cross-generation research and validation plan.
+This research software extends the original MATLAB CMIP5 river-basin analysis, including the Yenisei application, into a modular Python workflow for extracting, aggregating and comparing climate simulations over hydrologically meaningful regions.
 
-Install: `pip install -r python/requirements.txt`.
-Run: `python -m pytest python`.
-See [Python documentation](python/README.md) for extraction examples.
+**Status (29 November 2026):** Synthetic Python tests have passed. The initial live CMIP7 historical temperature catalog query returned NoSearchResults; actual CMIP7 data ingestion and basin-scale numerical validation remain outstanding. No cross-generation scientific conclusions are claimed.
 
-## Scientific principles
-Preserve native calendars and grids; record experiment, model, member and version; distinguish precipitation flux from accumulation; compare scenario families cautiously and prefer matched global warming levels where appropriate. Do not treat ensemble members as independent models. Basin boundaries, grid weighting, observational benchmarks and provenance must be explicit.
+## 1. Scientific objectives
+
+- Estimate monthly basin-scale climate statistics using native model grids.
+- Quantify sensitivity to grid resolution, basin boundaries, spatial weighting and missing data.
+- Evaluate historical model performance against observations.
+- Compare projected hydroclimatic changes, uncertainty and robustness across CMIP generations.
+- Extend the framework to agricultural water availability and food-system climate risks.
+
+Historical evaluation, ensemble analysis and cross-generation comparison are research objectives, not yet complete software features.
+
+## 2. Data sources and selection
+
+| Source | Role | Current support |
+|---|---|---|
+| CMIP5 | Legacy climate simulations | MATLAB archive; manually supplied monthly NetCDF |
+| CMIP6 | Historical and scenario simulations | Catalog and manual NetCDF interfaces |
+| CMIP7 | Next-generation climate simulations | Catalog interface; live discovery not yet successful |
+| CRU TS | Land temperature and precipitation | MATLAB and Python extraction |
+| CMAP / GPCP | Gridded precipitation | MATLAB and Python extraction |
+| GRDC / HydroBASINS | Watershed polygons | User-supplied vector data |
+
+External data are not bundled. Retain generation, institution, model, experiment, ensemble member, grid, variable definition, frequency, dataset version, source URL and checksums. Each extraction must represent one model, member, variable and spatial grid. Do not concatenate different models as consecutive time steps.
+
+CMIP6 discovery currently uses the Amon atmospheric table, variable_id, experiment_id and optional source_id, member_id and grid_label. CMIP7 uses frequency=mon, region=GLB, variable_id, experiment_id, source_id, variant_label and grid_label; the default temperature branding is tavg-h2m-hxy-u. Other variables may require a different branding suffix. Non-atmospheric CMIP6 tables and CMIP5 discovery are not yet supported by the catalog CLI. Catalog discovery does not establish complete temporal coverage. Download requires a single matching catalog record and explicit source/member/grid; it can retrieve the entire historical dataset. Check archive size first.
+
+## 3. Data harmonization
+
+### 3.1 Spatial coordinates
+
+xarray decodes CF NetCDF metadata and fill values. Inputs require one-dimensional latitude, longitude and time coordinates. Singleton extra dimensions are removed; other dimensions must be selected externally. Coordinates are sorted together with data, and longitude is normalized:
+
+$$\lambda' = ((\lambda+180)\bmod 360)-180.$$
+
+The result uses (time, lat, lon) dimensions. Duplicate spatial coordinates are rejected. Files are concatenated along time with exact non-time index alignment; fractional mode additionally checks agreement of computed weights. No spatial interpolation is performed.
+
+### 3.2 Time and calendars
+
+Native CF calendars are retained, including non-Gregorian calendars supported by cftime. Following chronological sorting, consecutive records must differ by one in the monthly index
+
+$$k(t)=12Y(t)+M(t).$$
+
+Missing or duplicate months raise an error. Inclusive start/end year filters are available. Requested endpoint completeness is not automatically enforced: verify first month, last month and total count independently. Historical and scenario segments must have consistent calendar, grid and variable definitions; metadata compatibility beyond the implemented checks is the analyst's responsibility.
+
+### 3.3 Units
+
+| Conversion | Assumed input | Output |
+|---|---|---|
+| none | Native units | Unchanged |
+| daily-to-monthly | mm/day | Rate multiplied by days in native month |
+| flux-to-monthly | kg m⁻² s⁻¹ water flux | Flux multiplied by 86,400 and days in native month; mm/month |
+| kelvin-to-celsius | K | K minus 273.15 |
+
+The water conversion assumes 1 kg m⁻² corresponds to 1 mm liquid water. Unit assumptions are not automatically checked. CMAP/GPCP default to daily-to-monthly; CRU and CMIP retain native units by default. Check input metadata and avoid double conversion. Fluxes, state variables and accumulations must be interpreted separately.
+
+## 4. Spatial methodology
+
+### 4.1 Watershed geometry
+
+Vector features must have a defined CRS and are transformed to EPSG:4326. All features are unioned by default; --feature-index selects a zero-based row. The named basin selection tool dissolves features matching a case-insensitive attribute value. For reproducibility retain polygon source, version, basin ID, outlet, checksum and independent reference area. HydroBASINS upstream traversal is not implemented; users must construct a full upstream union externally if needed. Bounding boxes may be used for center-based regional analysis, but are not watershed substitutes.
+
+### 4.2 Center-based method
+
+Let $X_i(t)$ denote the value of grid cell $i$ at time $t$, $\phi_i$ its latitude, $m_i$ the binary center-in-basin mask, and $q_i(t)$ an indicator of nonmissing data. The legacy-style estimate is
+
+$$\overline{X}_{B,c}(t)=\frac{\sum_i m_i q_i(t)\cos(\phi_i)X_i(t)}{\sum_i m_i q_i(t)\cos(\phi_i)}.$$
+
+The cosine approximates relative area on a regular angular grid; it is not exact on irregular grids. Polygon boundary intersections are included. The center method is the current default for backward compatibility.
+
+### 4.3 Fractional-area method
+
+Let $C_i$ be a cell polygon, $B$ the basin polygon and $A(\cdot)$ area. Calculate
+
+$$A_i=A(C_i),\qquad f_{i,B}=\frac{A(C_i\cap B)}{A(C_i)},\qquad w_i=A_i f_{i,B}.$$
+
+The basin-weighted estimate is
+
+$$\overline{X}_{B,f}(t)=\frac{\sum_i q_i(t)w_i X_i(t)}{\sum_i q_i(t)w_i}.$$
+
+Cells are constructed from explicit CF latitude and longitude bounds; bounds are not inferred. Coordinate bounds are reordered consistently with normalized centers and longitude endpoints are unwrapped relative to their respective centers. The analysis is cropped to cells intersecting the basin bounding extent. Cell and intersection areas are estimated by projecting geographic geometries to EPSG:6933 (global equal-area). This is a projected-area estimate, not an exact geodesic integration or model-provided areacella. Fractions are clipped to [0,1]. Nonfinite or invalid bounds, empty or invalid polygons and zero overlap are rejected. Selected cells beyond 86° latitude, wrapped longitude cells, antimeridian-crossing and very wide polygons are unsupported by the current implementation. Curvilinear and unstructured grids are not supported.
+
+The benefit is reduced sensitivity to binary boundary inclusion on coarse grids; fractional weighting does not recover subgrid physical variability, resolve model biases or guarantee an accurate watershed water balance.
+
+### 4.4 Missing-data coverage and quality control
+
+The fractional workflow reports valid-area coverage:
+
+$$c_B(t)=\frac{\sum_i q_i(t)w_i}{\sum_i w_i}.$$
+
+Missing data are excluded from the numerator and denominator of the mean, not treated as zeros. If no valid weight remains, the estimate is missing. Coverage is relative to represented basin overlap, not necessarily the complete reference watershed. Independently compare summed overlap area to the basin polygon area:
+
+$$R_A=\frac{\sum_i w_i}{A(B)}.$$
+
+Area closure near unity is expected for complete nonoverlapping grid coverage; deviations require investigation. The current code does not automatically enforce area closure or a coverage threshold. For future benchmarks report coverage distributions and test sensitivity to prespecified thresholds (e.g. 95% and 99%); these are proposed QC criteria, not active defaults.
+
+## 5. Temporal diagnostics and projected change
+
+The existing period comparison script selects inclusive year ranges and selected calendar months, then takes an unweighted mean of available monthly values at each grid cell:
+
+$$\mu_{i,P}=\frac{1}{N_{i,P}}\sum_{t\in P,\ q_i(t)=1}X_i(t),\qquad \Delta X_i=\mu_{i,P_2}-\mu_{i,P_1}.$$
+
+Outputs contain period1, period2 and difference maps. It does not presently implement day-weighted annual means, seasonal precipitation totals, DJF season-year assignment, trends, extremes, significance tests or ensemble statistics. In particular, averaging monthly precipitation totals is not equivalent to a seasonal total.
+
+### Planned diagnostics
+
+For state variables, aggregate monthly means with native-calendar day weights; for accumulated precipitation sum the monthly totals over complete periods. For monthly mean fluxes, integrate over the appropriate elapsed seconds. Define cross-year seasons explicitly and reject incomplete periods. For basin-scale period changes use the same spatial mask and temporal completeness policy in each period. Absolute changes are the primary metric; percentage changes require a meaningful nonzero reference and explicit denominator thresholds. Daily extremes require daily data and are not inferable from monthly averages.
+
+## 6. Cross-generation research design (planned)
+
+The comparison unit is a model, not an individual realization. Aggregate members within models before assigning equal model weight, or report an explicitly justified alternative. Shared model genealogy can reduce effective ensemble independence; document model families and perform sensitivity analysis.
+
+Use common historical reference periods where archive coverage permits and harmonize variable semantics. Compare model output and observations on compatible spatial and temporal supports, report observational disagreement, and distinguish model evaluation from future projection uncertainty.
+
+Scenario names alone do not establish equivalent forcings across CMIP generations. Use matched global warming levels where feasible. For each model/member, define a global mean surface-air-temperature anomaly relative to a common reference period, a smoothing window, threshold-crossing convention and corresponding basin evaluation window. Report the sample of eligible models, treatment of noncrossing runs and sensitivity to reference-period definitions. Warming-level analysis is not implemented yet.
+
+Report ensemble median/mean, quantiles, model counts and sign agreement, distinguishing internal variability, between-model spread and scenario uncertainty. Avoid claiming that narrower spread necessarily implies higher accuracy.
+
+## 7. Installation and reproducible usage
+
+From repository root:
+
+    python -m venv .venv
+    source .venv/bin/activate
+    pip install -r python/requirements.txt
+    python -m pytest python
+
+The dependencies are currently minimum-version or unpinned requirements, not a fully locked environment. Record Python and installed package versions for published results.
+
+### Discover CMIP7 historical temperature
+
+    python python/cmip_catalog.py --project CMIP7 --variable tas --experiment historical --output results/cmip7_tas_catalog.json
+
+Inspect returned metadata before selecting a model/member/grid. The initial live query returned no results; absence of a match is not proof that the archive has no relevant data.
+
+### Select a watershed from a locally acquired vector layer
+
+    python python/select_basin.py basins.shp --field FIELD --name NAME --source-version VERSION --output results/yenisei.geojson
+
+Replace uppercase placeholders with the actual source field, feature name and release version. Check outlet and area before use.
+
+### Extract a historical basin time series
+
+    python python/riverbasin.py historical.nc --variable tas --shapefile results/yenisei.geojson --weighting fractional --start-year 1981 --end-year 2010 --output results/yenisei.nc
+
+Use multiple input files for a single simulation as needed. This command is illustrative, not a claim that those files are present. Repeat with --weighting center to assess method sensitivity. Explicit bounds are required for fractional mode.
+
+### Compare periods and plot
+
+    python python/cmip5_basin.py results/historical_future.nc --period1 1981 2010 --period2 2071 2100 --output results/change.nc
+    python python/plot_basin.py results/yenisei.nc --output results/map.png
+
+The period comparison requires an extraction spanning both requested periods. Output parent directories for plotting and period comparison should already exist. The historical-future wrappers require at least two input files; generic extraction supports historical-only inputs.
+
+## 8. Output schema
+
+| NetCDF field | Dimensions | Description |
+|---|---|---|
+| clim_grid | time, lat, lon | Masked native-grid values |
+| clim_var_ave | time | Spatially weighted mean |
+| basin_mask | lat, lon | Binary inclusion or positive fractional overlap |
+| cell_area | lat, lon | Projected area in m²; fractional mode |
+| basin_fraction | lat, lon | Fraction of each cell in basin; fractional mode |
+| valid_area_fraction | time | Valid represented overlap fraction; fractional mode |
+
+Global attributes record weighting method, source variable and source file names. Additional experiment metadata, polygon provenance, package versions and checksums must be retained separately. Fractional mode crops to basin extent; center mode retains the full grid. Output is NetCDF rather than legacy MATLAB MAT format.
+
+## 9. Validation strategy and status
+
+| Validation gate | Status |
+|---|---|
+| Synthetic coordinate alignment, leap-month conversion, missing-value means, fractional overlap and catalog facet tests | Passed in GitHub Actions |
+| Live CMIP7 catalog discovery | First query unsuccessful (NoSearchResults) |
+| Verified watershed polygon and independent area closure | Pending |
+| Real model dataset ingestion and calendar/unit verification | Pending |
+| MATLAB–Python numerical comparison | Pending |
+| Cross-generation analysis and observational benchmarking | Pending |
+
+The Yenisei benchmark uses historical monthly tas, 1981–2010 (360 records if complete), one model/member/grid/version per generation initially, and both center-based and fractional methods. Check source metadata, units, area closure, valid coverage, monthly means, seasonal climatology and independent numerical reproduction. Compare differences attributable to corrected coordinate alignment or weighting separately from implementation errors.
+
+Legacy MATLAB code requires external datasets, Mapping Toolbox and dependencies including coswt. It has received static bug fixes but has not been fully runtime-validated. The Python port does not yet reproduce all legacy elevation analyses, correlation statistics, ensemble plots, map overlays or observational comparisons.
+
+CI: [Python test results](https://github.com/mjpuma/CMIP5_RiverBasin/actions/runs/46311031500); [initial live catalog run](https://github.com/mjpuma/CMIP5_RiverBasin/actions/runs/46311031477). The latter installed its dependency successfully but failed during catalog search.
+
+## 10. Repository organization and further documentation
+
+- Root MATLAB scripts: historical CMIP5 and observational workflow.
+- python/riverbasin.py: generic extraction CLI and center/fractional workflow.
+- python/basin_weights.py: CF cell bounds and fractional-area weighting.
+- python/cmip_catalog.py: CMIP6/7 discovery and controlled retrieval.
+- python/select_basin.py: named polygon extraction.
+- python/cmip5_basin.py and plot_basin.py: period means and visualization.
+- python/test_*.py: synthetic tests.
+- .github/workflows/: automated tests and live discovery.
+- [Yenisei benchmark protocol](docs/YENISEI_BENCHMARK.md)
+- [Data acquisition](docs/DATA_ACQUISITION.md)
+- [Development roadmap](docs/ROADMAP.md)
+- [Python documentation](python/README.md)
+
+## 11. External resources
+
+- [WCRP CMIP](https://wcrp-cmip.org/)
+- [CMIP7 guidance](https://wcrp-cmip.github.io/cmip7-guidance/latest/CMIP7/Guidance_for_users/)
+- [intake-esgf](https://github.com/esgf2-us/intake-esgf)
+- [CF conventions](https://cfconventions.org/)
+- [GRDC Major River Basins](https://grdc.bafg.de/products/basin_layers/major_rivers/index.html)
+- [HydroBASINS](https://www.hydrosheds.org/products/hydrobasins)
+
+Cite the original model and observation datasets, watershed products and the specific software commit used in any publication. This is research software in development, not a validated operational hydrological forecast product.
