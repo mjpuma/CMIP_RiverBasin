@@ -1,0 +1,28 @@
+name: CMIP7 live discovery
+on:
+  push:
+    paths:
+      - '.github/workflows/cmip7-discovery.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install 'intake-esgf>=2026.9.28'
+      - name: Query live ESGF
+        run: |
+          mkdir -p results
+          python python/cmip_catalog.py --project CMIP7 --variable tas --experiment historical --output results/cmip7_tas_catalog.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cmip7-historical-tas-catalog
+          path: results/
+          if-no-files-found: warn
