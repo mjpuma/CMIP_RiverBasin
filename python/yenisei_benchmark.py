@@ -62,16 +62,25 @@ def basin():
     return path,area
 
 def climate():
-    q=dict(project='CMIP7',experiment_id='historical',variable_id='tas',frequency='mon',region='glb',variable_branding_suffix='tavg-h2m-hxy-u',source_id='CanESM5-1',variant_label='r1i1p1f1')
+    q=dict(project='CMIP7',experiment_id='historical',variable_id='tas',frequency='mon',region='glb',variable_branding_suffix='tavg-h2m-hxy-u')
     cat=ESGFCatalog().search(file_start='1981-01-01',file_end='2010-12-31',**q)
     records=json.loads(cat.df.to_json(orient='records'))
     save('catalog.json',{'query':q,'records':records})
-    if len(records)!=1:
-        raise ValueError('Expected exactly one model/member/grid record; inspect catalog')
+    # Select only from records actually returned, never infer a member or grid.
+    candidates=cat.df.copy()
+    candidates['model_rank']=(candidates.source_id!='CanESM5-1').astype(int)
+    candidates['member_rank']=(candidates.variant_label!='r1i1p1f1').astype(int)
+    candidates=candidates.sort_values(['model_rank','member_rank','source_id','variant_label','grid_label'])
+    selected=candidates.iloc[0]
+    cat.df=cat.df.loc[[selected.name]].copy()
+    if len(cat.df)!=1:
+        raise ValueError('Selection is not unique')
+    save('selected_dataset.json',json.loads(cat.df.to_json(orient='records'))[0])
+    print('Selected:',selected.source_id,selected.variant_label,selected.grid_label,flush=True)
     paths=cat.to_path_dict(prefer_streaming=False,minimal_keys=False)
     if len(paths)!=1:
         raise ValueError('Expected exactly one dataset')
-    files=[Path(p) for p in next(iter(paths.values()))]
+    files=sorted(Path(p) for p in next(iter(paths.values())))
     if not files or not all(p.is_file() for p in files):
         raise ValueError('Expected local NetCDF files')
     meta=[]
