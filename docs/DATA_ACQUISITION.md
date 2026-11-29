@@ -16,4 +16,6 @@ python python/select_basin.py /path/to/basins.shp --field FIELD --name NAME --so
 ```
 The uppercase placeholders must be replaced with actual metadata. Verify area and outlet independently. No geometry or model data have yet been acquired, and no real CMIP7 basin calculation is reported.
 
-The synthetic test suite for commit 2a42d426689e6d606a71bf3643a429134d4 passed ([run](https://github.com/mjpuma/CMIP5_RiverBasin/actions/runs/46310661340)).
+The synthetic test suite for commit 2a42d426689e6d606a71bf3643a429134d4 passed ([run](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46310661340)).
+
+Catalog correction: use lowercase `region=glb` in the catalog query, distinct from uppercase GLB in the human-facing product label. Live validation pending.

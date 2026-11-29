@@ -3,6 +3,8 @@ on:
   push:
     paths:
       - '.github/workflows/cmip7-discovery.yml'
+      - 'python/cmip_catalog.py'
+      - 'python/catalog_diagnostics.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,6 +18,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install 'intake-esgf>=2026.9.28'
+      - name: Diagnose catalog facets
+        run: python python/catalog_diagnostics.py
       - name: Query live ESGF
         run: |
           mkdir -p results

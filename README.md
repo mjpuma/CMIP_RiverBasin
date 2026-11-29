@@ -29,7 +29,7 @@ Historical evaluation, ensemble analysis and cross-generation comparison are res
 
 External data are not bundled. Retain generation, institution, model, experiment, ensemble member, grid, variable definition, frequency, dataset version, source URL and checksums. Each extraction must represent one model, member, variable and spatial grid. Do not concatenate different models as consecutive time steps.
 
-CMIP6 discovery currently uses the Amon atmospheric table, variable_id, experiment_id and optional source_id, member_id and grid_label. CMIP7 uses frequency=mon, region=GLB, variable_id, experiment_id, source_id, variant_label and grid_label; the default temperature branding is tavg-h2m-hxy-u. Other variables may require a different branding suffix. Non-atmospheric CMIP6 tables and CMIP5 discovery are not yet supported by the catalog CLI. Catalog discovery does not establish complete temporal coverage. Download requires a single matching catalog record and explicit source/member/grid; it can retrieve the entire historical dataset. Check archive size first.
+CMIP6 discovery currently uses the Amon atmospheric table, variable_id, experiment_id and optional source_id, member_id and grid_label. CMIP7 uses frequency=mon, region=glb, variable_id, experiment_id, source_id, variant_label and grid_label; the default temperature branding is tavg-h2m-hxy-u. Other variables may require a different branding suffix. Non-atmospheric CMIP6 tables and CMIP5 discovery are not yet supported by the catalog CLI. Catalog discovery does not establish complete temporal coverage. Download requires a single matching catalog record and explicit source/member/grid; it can retrieve the entire historical dataset. Check archive size first.
 
 ## 3. Data harmonization
 
@@ -186,7 +186,7 @@ The Yenisei benchmark uses historical monthly tas, 1981–2010 (360 records if c
 
 Legacy MATLAB code requires external datasets, Mapping Toolbox and dependencies including coswt. It has received static bug fixes but has not been fully runtime-validated. The Python port does not yet reproduce all legacy elevation analyses, correlation statistics, ensemble plots, map overlays or observational comparisons.
 
-CI: [Python test results](https://github.com/mjpuma/CMIP5_RiverBasin/actions/runs/46311031500); [initial live catalog run](https://github.com/mjpuma/CMIP5_RiverBasin/actions/runs/46311031477). The latter installed its dependency successfully but failed during catalog search.
+CI: [Python test results](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46311031500); [initial live catalog run](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46311031477). The latter installed its dependency successfully but failed during catalog search.
 
 ## 10. Repository organization and further documentation
 

@@ -6,7 +6,7 @@ from pathlib import Path
 def query_facets(project, variable, experiment, source=None, member=None, grid=None, branding=None):
     query=dict(project=project,variable_id=variable,experiment_id=experiment)
     if project=='CMIP7':
-        query.update(frequency='mon',region='GLB')
+        query.update(frequency='mon',region='glb')
         if variable=='tas' and branding is None:
             branding='tavg-h2m-hxy-u'
         if branding:
@@ -38,7 +38,14 @@ def main():
     from intake_esgf import ESGFCatalog
     cat=ESGFCatalog()
     query=query_facets(a.project,a.variable,a.experiment,a.source,a.member,a.grid,a.branding)
-    cat.search(**query)
+    from intake_esgf.exceptions import NoSearchResults
+    try:
+        cat.search(**query)
+    except NoSearchResults:
+        out=Path(a.output)
+        out.parent.mkdir(parents=True,exist_ok=True)
+        out.write_text(json.dumps({'query':query,'records':[],'status':'no_search_results'},indent=2))
+        raise SystemExit('No matching records; see saved query report.')
     df=cat.df
     if df is None or df.empty:
         raise SystemExit('No matching records; verify archive coverage and query facets.')
