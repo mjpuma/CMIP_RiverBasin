@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/cmip_river_basin_logo.png" alt="CMIP River Basin logo: watershed, river network and climate model globe" width="720"></p>
+
 # CMIP River Basin
 
 **A generation-independent framework for river-basin climate analysis across CMIP5, CMIP6 and CMIP7**
