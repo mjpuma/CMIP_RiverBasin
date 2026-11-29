@@ -7,4 +7,4 @@ shapely>=2.0
 pyproj
 matplotlib
 pytest
-intake-esgf
+intake-esgf>=2026.9.4
