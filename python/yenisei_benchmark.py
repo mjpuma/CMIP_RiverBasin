@@ -33,9 +33,10 @@ def basin():
             for chunk in r.iter_content(1024*1024):
                 f.write(chunk)
     with zipfile.ZipFile(archive) as z:
-        candidates=[n for n in z.namelist() if n.lower().endswith('.shp') and Path(n).stem.lower()=='mrb_basin']
+        candidates=[n for n in z.namelist() if n.lower().endswith('.shp') and Path(n).stem.lower() in {'mrb_basin','mrb_basins'}]
+        save('basin_archive_inventory.json',{'members':z.namelist(),'candidates':candidates})
     if len(candidates)!=1:
-        raise ValueError(f'Expected mrb_basin shapefile; found {candidates}')
+        raise ValueError(f'Expected unique MRB basin shapefile; found {candidates}; see basin_archive_inventory.json')
     g=gpd.read_file(f'zip://{archive.resolve()}!{candidates[0]}')
     names={'yenisei','yenisey','enisey','enisei','jenissei','jenissej','yenisey river','yenisei river'}
     matches=[]
@@ -116,8 +117,8 @@ def main():
     END_YEAR=2005 if PROJECT=='CMIP5' else 2010
     OUT=Path('results/yenisei_cmip5' if PROJECT=='CMIP5' else 'results/yenisei')
     OUT.mkdir(parents=True,exist_ok=True)
-    files=climate()
     polygon,area=basin()
+    files=climate()
     for method in ['fractional','center']:
         dest=OUT/f'{method}.nc'
         subprocess.run([sys.executable,'python/riverbasin.py',*map(str,files),'--variable','tas','--shapefile',str(polygon),'--weighting',method,'--start-year','1981','--end-year',str(END_YEAR),'--conversion','kelvin-to-celsius','--output',str(dest)],check=True)
