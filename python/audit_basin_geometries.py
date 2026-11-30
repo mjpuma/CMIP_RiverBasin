@@ -4,6 +4,8 @@ from pathlib import Path
 import geopandas as gpd
 import requests
 from shapely.ops import unary_union
+from shapely.validation import explain_validity
+from shapely import make_valid
 OUT=Path("results/basin_geometry")
 URL="https://grdc.bafg.de/downloads/GRDC_Major_River_Basins_shp.zip"
 # Approximate independent area sanity ranges (million km2); not acceptance of exact boundaries.
@@ -40,6 +42,7 @@ def main():
     inventory["area_km2"]=g.to_crs(6933).area/1e6
     inventory["bounds"]=g.geometry.bounds.values.tolist()
     inventory.to_csv(OUT/"inventory.csv",index_label="source_row")
+    print("GRDC inventory:", inventory[["MRBID","RIVERBASIN","CONTINENT","SEA","area_km2","bounds"]].to_json(orient="records"),flush=True)
     results={}
     for key,(aliases,lo,hi,x,y) in SPECS.items():
         hits=set()
@@ -47,6 +50,8 @@ def main():
             hits.update(attrs.index[attrs[col].map(norm).isin(aliases)])
         rec={"source_rows":sorted(hits),"role":"legacy" if key=="yenisei" else "research"}
         results[key]=rec
+        if key=="colorado":
+            hits={i for i in hits if "North America" in str(attrs.loc[i,"CONTINENT"])}
         if len(hits)!=1:
             rec["status"]="unresolved_name";continue
         row=g.loc[list(hits)]
@@ -54,6 +59,19 @@ def main():
         area=float(row.to_crs(6933).area.iloc[0])/1e6
         w,s,e,n=row.total_bounds
         rec.update(area_km2=area,bounds=[w,s,e,n],attributes=attrs.loc[list(hits)].to_dict("records"))
+        rec.update(original_valid=bool(geom.is_valid),original_type=geom.geom_type,validity_reason=explain_validity(geom))
+        if not geom.is_valid:
+            fixed=make_valid(geom)
+            def polygons(q):
+                if q.geom_type=="Polygon": return [q]
+                return [p for part in getattr(q,"geoms",[]) for p in polygons(part)]
+            fixed=unary_union(polygons(fixed))
+            repaired_area=float(gpd.GeoSeries([fixed],crs=4326).to_crs(6933).area.iloc[0])/1e6
+            change=abs(repaired_area-area)/area
+            rec.update(repaired_area_km2=repaired_area,repair_relative_area_change=change,repair_method="make_valid; polygonal components only")
+            if change<=0.001 and fixed.is_valid and not fixed.is_empty:
+                row=row.copy(); row.geometry=[fixed]; geom=fixed; area=repaired_area
+                w,s,e,n=row.total_bounds
         if geom.is_empty or not geom.is_valid or geom.geom_type not in ("Polygon","MultiPolygon") or not lo*1e6<=area<=hi*1e6 or not(w<x<e and s<y<n):
             rec["status"]="failed_geometry_qc";continue
         dest=OUT/(key+".geojson")
