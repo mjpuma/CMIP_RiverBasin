@@ -1,4 +1,4 @@
-"""First CMIP7 Yenisei benchmark. Downloads official inputs; fail closed on QC."""
+"""Yenisei temperature and precipitation benchmarks; fail closed on QC."""
 import argparse
 import hashlib
 import json
@@ -15,6 +15,7 @@ from intake_esgf import ESGFCatalog
 
 OUT=Path('results/yenisei')
 PROJECT='CMIP7'
+VARIABLE='tas'
 END_YEAR=2010
 URL='https://grdc.bafg.de/downloads/GRDC_Major_River_Basins_shp.zip'
 
@@ -68,18 +69,22 @@ def climate():
     q=dict(project='CMIP7',experiment_id='historical',variable_id='tas',frequency='mon',region='glb',variable_branding_suffix='tavg-h2m-hxy-u')
     model_field,member_field,preferred_model,preferred_member,grid_fields='source_id','variant_label','CanESM5-1','r1i1p1f1',['grid_label']
     if PROJECT=='CMIP5':
-        q=dict(project='CMIP5',experiment='historical',variable='tas',time_frequency='mon',cmor_table='Amon',model='CanESM2')
-        model_field,member_field,preferred_model,preferred_member,grid_fields='model','ensemble','CanESM2','r1i1p1',[]
+        q=dict(project='CMIP5',experiment='historical',variable=VARIABLE,time_frequency='mon',cmor_table='Amon',model='CanESM2')
+        model_field,member_field,preferred_model,preferred_member,grid_fields='model','ensemble','CanESM2','r2i1p1',[]
     from intake_esgf import conf
     from intake_esgf.exceptions import NoSearchResults
     save('query.json',q)
     if PROJECT=='CMIP5':
-        conf.set(no_indices=True,indices={'ESGF2-US-1.5-Catalog':True,'esgf.ceda.ac.uk':True,'esgf-data.dkrz.de':True,'esgf-node.ipsl.upmc.fr':True})
+        conf.set(no_indices=True,indices={'ESGF2-US-1.5-Catalog':True,'esgf.ceda.ac.uk':False,'esgf-data.dkrz.de':False,'esgf-node.ipsl.upmc.fr':False})
     try:
         cat=ESGFCatalog().search(file_start='1981-01-01',file_end=f'{END_YEAR}-12-31',**q)
     except NoSearchResults:
         save('catalog.json',{'query':q,'records':[],'status':'no_search_results'})
         raise
+    if PROJECT=='CMIP5':
+        cat.df=cat.df.loc[cat.df[member_field]==preferred_member].copy()
+        if cat.df.empty:
+            raise ValueError('Required reference member r2i1p1 not found; no silent substitution')
     records=json.loads(cat.df.to_json(orient='records'))
     save('catalog.json',{'query':q,'records':records})
     # Select only from records actually returned, never infer a member or grid.
@@ -102,26 +107,33 @@ def climate():
     meta=[]
     for p in files:
         with xr.open_dataset(p) as ds:
-            if 'tas' not in ds or ds.tas.attrs.get('units')!='K':
-                raise ValueError(f'Expected tas in K: {p}')
+            units={'tas':'K','pr':'kg m-2 s-1'}[VARIABLE]
+            if VARIABLE not in ds or ds[VARIABLE].attrs.get('units')!=units:
+                raise ValueError(f'Expected {VARIABLE} in {units}: {p}')
             meta.append({'file':p.name,'sha256':sha(p),'attrs':dict(ds.attrs),'first':str(ds.time.values[0]),'last':str(ds.time.values[-1]),'dims':dict(ds.sizes)})
     save('climate_provenance.json',meta)
     return files
 
 def main():
-    global OUT,PROJECT,END_YEAR
+    global OUT,PROJECT,END_YEAR,VARIABLE
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--project',choices=['CMIP5','CMIP7'],default='CMIP7')
+    parser.add_argument('--variable',choices=['tas','pr'],default='tas')
     args=parser.parse_args()
+    VARIABLE=args.variable
+    if VARIABLE=='pr' and args.project!='CMIP5':
+        parser.error('Precipitation benchmark currently supports CMIP5 only')
     PROJECT=args.project
     END_YEAR=2005 if PROJECT=='CMIP5' else 2010
     OUT=Path('results/yenisei_cmip5' if PROJECT=='CMIP5' else 'results/yenisei')
+    if VARIABLE=='pr':
+        OUT=OUT.with_name(OUT.name+'_pr')
     OUT.mkdir(parents=True,exist_ok=True)
     polygon,area=basin()
     files=climate()
     for method in ['fractional','center']:
         dest=OUT/f'{method}.nc'
-        subprocess.run([sys.executable,'python/riverbasin.py',*map(str,files),'--variable','tas','--shapefile',str(polygon),'--weighting',method,'--start-year','1981','--end-year',str(END_YEAR),'--conversion','kelvin-to-celsius','--output',str(dest)],check=True)
+        subprocess.run([sys.executable,'python/riverbasin.py',*map(str,files),'--variable',VARIABLE,'--shapefile',str(polygon),'--weighting',method,'--start-year','1981','--end-year',str(END_YEAR),'--conversion',('kelvin-to-celsius' if VARIABLE=='tas' else 'flux-to-monthly'),'--output',str(dest)],check=True)
     with xr.open_dataset(OUT/'fractional.nc') as f, xr.open_dataset(OUT/'center.nc') as c:
         expected=np.arange(1981*12+1,END_YEAR*12+13)
         for ds in (f,c):
@@ -136,9 +148,26 @@ def main():
         if not np.isfinite(a.values).all() or not np.isfinite(b.values).all():
             raise ValueError('Missing basin means')
         summary={'project':PROJECT,'end_year':END_YEAR,'months':len(expected),'area_closure':closure,'minimum_coverage':coverage,'fractional_mean_c':float(a.mean()),'center_mean_c':float(b.mean()),'mean_difference_c':float((a-b).mean()),'rmse_difference_c':float(np.sqrt(((a-b)**2).mean())),'monthly_climatology_c':a.groupby('time.month').mean().values.tolist()}
+        if VARIABLE=='pr':
+            if coverage < 1-1e-10:
+                raise ValueError('Complete basin coverage required for precipitation volume')
+            if float(f.clim_grid.min()) < -1e-8:
+                raise ValueError('Negative precipitation')
+            volume=(f.clim_grid*f.cell_area*f.basin_fraction).sum(('lat','lon'),skipna=True)/1000
+            np.testing.assert_allclose(volume.values,a.values*float((f.cell_area*f.basin_fraction).sum())/1000,rtol=1e-6)
+            summary={k.replace('_c','_mm') if k.endswith('_c') else k:v for k,v in summary.items()}
+            summary.update(variable='pr',mean_annual_total_mm=float(a.groupby('time.year').sum().mean()),mean_annual_volume_m3=float(volume.groupby('time.year').sum().mean()),monthly_volume_climatology_m3=volume.groupby('time.month').mean().values.tolist())
+            volume.rename('precipitation_volume_m3').assign_attrs(units='m3').to_netcdf(OUT/'volume.nc')
+        elif PROJECT=='CMIP5':
+            reference=json.loads(Path('benchmarks/yenisei_cmip5_tas.json').read_text())['summary']
+            for key,value in reference.items():
+                if isinstance(value,str):
+                    assert summary[key]==value
+                else:
+                    np.testing.assert_allclose(summary[key],value,rtol=1e-6,atol=1e-6,err_msg=key)
         save('summary.json',summary)
         print(json.dumps(summary,indent=2),flush=True)
         import pandas as pd
-        pd.DataFrame({'year':a.time.dt.year.values,'month':a.time.dt.month.values,'fractional_c':a.values,'center_c':b.values,'valid_area_fraction':f.valid_area_fraction.values}).to_csv(OUT/'monthly.csv',index=False)
+        pd.DataFrame({'year':a.time.dt.year.values,'month':a.time.dt.month.values,('fractional_c' if VARIABLE=='tas' else 'fractional_mm'):a.values,('center_c' if VARIABLE=='tas' else 'center_mm'):b.values,'valid_area_fraction':f.valid_area_fraction.values}).to_csv(OUT/'monthly.csv',index=False)
 if __name__=='__main__':
     main()
