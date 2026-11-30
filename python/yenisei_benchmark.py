@@ -74,7 +74,7 @@ def climate():
         q=dict(project='CMIP5',experiment='historical',variable=VARIABLE,time_frequency='mon',cmor_table='Amon',model=MODEL)
         model_field,member_field,preferred_model,preferred_member,grid_fields='model','ensemble',MODEL,MEMBER,[]
     if PROJECT=='CMIP6':
-        q=dict(project='CMIP6',experiment_id='historical',variable_id=VARIABLE,table_id='Amon',source_id=MODEL,member_id=MEMBER,grid_label='gn')
+        q=dict(project='CMIP6',experiment_id='historical',variable_id=VARIABLE,table_id='Amon',source_id=MODEL,member_id=MEMBER,grid_label=('gr1' if MODEL=='GFDL-ESM4' else 'gn'))
         model_field,member_field,preferred_model,preferred_member,grid_fields='source_id','member_id',MODEL,MEMBER,['grid_label']
     from intake_esgf import conf
     from intake_esgf.exceptions import NoSearchResults
