@@ -14,7 +14,7 @@ Compare 12 monthly climatologies, annual day-weighted temperature means and annu
 
 ## Multi-basin expansion
 
-Prespecify initial contrasting basins: Yenisei (cold continental), Amazon (humid tropical), Nile (arid/heterogeneous), Rhine (smaller temperate), Mississippi (large temperate agricultural basin with strong hydroclimatic gradients), Colorado River of the southwestern United States and Mexico (semiarid, snowmelt-dependent basin; distinguish from the Texas Colorado River), Mekong (monsoonal, transboundary basin supporting rice production and fisheries), and Yellow River (Huang He, northern China; water scarcity, monsoon variability and irrigation demand). Verify unique GRDC identifiers, polygon area, bounds and coverage before processing. These are methodological test cases, not a representative global sample. Reuse each downloaded model dataset across basins.
+Prespecify initial contrasting basins: Yenisei (cold continental), Amazon (humid tropical), Nile (arid/heterogeneous), Rhine (smaller temperate), Mississippi (large temperate agricultural basin with strong hydroclimatic gradients), Colorado River of the southwestern United States and Mexico (semiarid, snowmelt-dependent basin; distinguish from the Texas Colorado River), Mekong (monsoonal, transboundary basin supporting rice production and fisheries), Yellow River (Huang He, northern China; water scarcity, monsoon variability and irrigation demand), and Murray–Darling (southeastern Australia; drought, irrigation, water allocation and ENSO sensitivity). Verify unique GRDC identifiers, polygon area, bounds and coverage before processing. These are methodological test cases, not a representative global sample. Reuse each downloaded model dataset across basins.
 
 ## CMIP6
 
