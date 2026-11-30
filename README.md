@@ -6,7 +6,9 @@
 
 This research software extends the original MATLAB CMIP5 river-basin analysis, including the Yenisei application, into a modular Python workflow for extracting, aggregating and comparing climate simulations over hydrologically meaningful regions.
 
-**Status (29 November 2026):** Synthetic tests and the live CMIP5 Yenisei temperature benchmark passed (CanESM2 r2i1p1, 1981–2005, 300 months). CMIP5 precipitation and optimized catalog retrieval are implemented but not yet runtime-validated. CMIP7 live discovery remains outstanding.
+**Status (30 November 2026):** CanESM2 temperature and precipitation, 13-basin geometry audit, CRU TS extraction and historical comparison passed. Five additional CMIP5 models submitted; CMIP6/7 comparisons remain pending.
+
+**Current manuscript priority:** [Focused ERL research plan](docs/ERL_RESEARCH_PLAN.md). Historical food-security-relevant basin evaluation; future projections and food-system modeling are outside the manuscript scope. This plan supersedes broader research objectives below, which describe potential software extensions.
 
 ## 1. Scientific objectives
 
@@ -223,4 +225,4 @@ Reference: [verified temperature summary](benchmarks/yenisei_cmip5_tas.json), tr
     python python/yenisei_benchmark.py --project CMIP5 --variable tas
     python python/yenisei_benchmark.py --project CMIP5 --variable pr
 
-Precipitation uses native-calendar monthly flux integration (kg m-2 s-1 to mm/month). Fractional overlap area times depth in meters gives monthly basin precipitation volume in m3; complete coverage is required. Annual totals sum all twelve months. This is precipitation input volume, not discharge or runoff. Precipitation outputs are stored separately in results/yenisei_cmip5_pr. New regression checks, optimized retrieval and precipitation calculations await live execution.
+Precipitation uses native-calendar monthly flux integration (kg m-2 s-1 to mm/month). Fractional overlap area times depth in meters gives monthly basin precipitation volume in m3; complete coverage is required. Annual totals sum all twelve months. This is precipitation input volume, not discharge or runoff. Precipitation outputs are stored separately in results/yenisei_cmip5_pr. Regression checks, optimized retrieval and precipitation calculations have passed live execution.
