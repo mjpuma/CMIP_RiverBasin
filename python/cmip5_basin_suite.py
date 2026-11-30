@@ -1,0 +1,85 @@
+"""Run the audited 13-basin CMIP5 reference ensemble, downloading each variable once."""
+import argparse,json,sys,subprocess
+from pathlib import Path
+import numpy as np
+import xarray as xr
+import yenisei_benchmark as benchmark
+from audit_basin_geometries import SPECS
+
+def main():
+    global OUT,PROJECT,END_YEAR,VARIABLE
+    p=argparse.ArgumentParser()
+    p.add_argument('--variable',choices=['tas','pr'],required=True)
+    VARIABLE=p.parse_args().variable
+    PROJECT='CMIP5'
+    END_YEAR=2005
+    root=Path('results/cmip5_suite')/VARIABLE
+    root.mkdir(parents=True,exist_ok=True)
+    benchmark.OUT=root
+    benchmark.PROJECT=PROJECT
+    benchmark.VARIABLE=VARIABLE
+    benchmark.END_YEAR=END_YEAR
+    audit=Path('results/basin_geometry')
+    report=json.loads((audit/'audit.json').read_text())
+    if set(report['basins'])!=set(SPECS) or any(v['status']!='passed_initial_qc' for v in report['basins'].values()):
+        raise ValueError('Complete geometry audit required')
+    files=benchmark.climate()
+    failures={}
+    for key,record in report['basins'].items():
+        OUT=root/key
+        OUT.mkdir(exist_ok=True)
+        polygon=audit/(key+'.geojson')
+        try:
+            if benchmark.sha(polygon)!=record['polygon_sha256']:
+                raise ValueError('Geometry checksum mismatch')
+            run_basin(key,polygon,record['area_km2'],files)
+        except Exception as e:
+            failures[key]=repr(e)
+            print(key,repr(e),flush=True)
+    (root/'failures.json').write_text(json.dumps(failures,indent=2))
+    if failures: raise SystemExit(failures)
+
+def save(name,obj):
+    (OUT/name).write_text(json.dumps(obj,indent=2,default=str))
+
+def run_basin(key,polygon,area,files):
+    for method in ['fractional','center']:
+        dest=OUT/f'{method}.nc'
+        subprocess.run([sys.executable,'python/riverbasin.py',*map(str,files),'--variable',VARIABLE,'--shapefile',str(polygon),'--weighting',method,'--start-year','1981','--end-year',str(END_YEAR),'--conversion',('kelvin-to-celsius' if VARIABLE=='tas' else 'flux-to-monthly'),'--output',str(dest)],check=True)
+    with xr.open_dataset(OUT/'fractional.nc') as f, xr.open_dataset(OUT/'center.nc') as c:
+        expected=np.arange(1981*12+1,END_YEAR*12+13)
+        for ds in (f,c):
+            np.testing.assert_array_equal(ds.time.dt.year.values*12+ds.time.dt.month.values,expected)
+        closure=float((f.cell_area*f.basin_fraction).sum())/(area*1e6)
+        if not .98<=closure<=1.02:
+            raise ValueError(f'Area closure failed: {closure}')
+        coverage=float(f.valid_area_fraction.min())
+        if not coverage>=.95:
+            raise ValueError(f'Coverage failed: {coverage}')
+        a,b=xr.align(f.clim_var_ave,c.clim_var_ave,join='exact')
+        if not np.isfinite(a.values).all() or not np.isfinite(b.values).all():
+            raise ValueError('Missing basin means')
+        summary={'project':PROJECT,'end_year':END_YEAR,'months':len(expected),'area_closure':closure,'minimum_coverage':coverage,'fractional_mean_c':float(a.mean()),'center_mean_c':float(b.mean()),'mean_difference_c':float((a-b).mean()),'rmse_difference_c':float(np.sqrt(((a-b)**2).mean())),'monthly_climatology_c':a.groupby('time.month').mean().values.tolist()}
+        if VARIABLE=='pr':
+            if coverage < 1-1e-10:
+                raise ValueError('Complete basin coverage required for precipitation volume')
+            if float(f.clim_grid.min()) < -1e-8:
+                raise ValueError('Negative precipitation')
+            volume=(f.clim_grid*f.cell_area*f.basin_fraction).sum(('lat','lon'),skipna=True)/1000
+            np.testing.assert_allclose(volume.values,a.values*float((f.cell_area*f.basin_fraction).sum())/1000,rtol=1e-6)
+            summary={k[:-2]+'_mm' if k.endswith('_c') else k:v for k,v in summary.items()}
+            summary.update(variable='pr',mean_annual_total_mm=float(a.groupby('time.year').sum().mean()),mean_annual_volume_m3=float(volume.groupby('time.year').sum().mean()),monthly_volume_climatology_m3=volume.groupby('time.month').mean().values.tolist())
+            volume.rename('precipitation_volume_m3').assign_attrs(units='m3').to_netcdf(OUT/'volume.nc')
+        if key=='yenisei':
+            reference=json.loads(Path(f'benchmarks/yenisei_cmip5_{VARIABLE}.json').read_text())['summary']
+            for key,value in reference.items():
+                if isinstance(value,str):
+                    assert summary[key]==value
+                else:
+                    np.testing.assert_allclose(summary[key],value,rtol=1e-6,atol=1e-6,err_msg=key)
+        summary.update(basin=key,variable=VARIABLE,area_km2=area)
+        save('summary.json',summary)
+        print(json.dumps(summary,indent=2),flush=True)
+        import pandas as pd
+        pd.DataFrame({'year':a.time.dt.year.values,'month':a.time.dt.month.values,('fractional_c' if VARIABLE=='tas' else 'fractional_mm'):a.values,('center_c' if VARIABLE=='tas' else 'center_mm'):b.values,'valid_area_fraction':f.valid_area_fraction.values}).to_csv(OUT/'monthly.csv',index=False)
+if __name__=='__main__': main()
