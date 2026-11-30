@@ -155,11 +155,11 @@ def main():
                 raise ValueError('Negative precipitation')
             volume=(f.clim_grid*f.cell_area*f.basin_fraction).sum(('lat','lon'),skipna=True)/1000
             np.testing.assert_allclose(volume.values,a.values*float((f.cell_area*f.basin_fraction).sum())/1000,rtol=1e-6)
-            summary={k.replace('_c','_mm') if k.endswith('_c') else k:v for k,v in summary.items()}
+            summary={k[:-2]+'_mm' if k.endswith('_c') else k:v for k,v in summary.items()}
             summary.update(variable='pr',mean_annual_total_mm=float(a.groupby('time.year').sum().mean()),mean_annual_volume_m3=float(volume.groupby('time.year').sum().mean()),monthly_volume_climatology_m3=volume.groupby('time.month').mean().values.tolist())
             volume.rename('precipitation_volume_m3').assign_attrs(units='m3').to_netcdf(OUT/'volume.nc')
-        elif PROJECT=='CMIP5':
-            reference=json.loads(Path('benchmarks/yenisei_cmip5_tas.json').read_text())['summary']
+        if PROJECT=='CMIP5':
+            reference=json.loads(Path(f'benchmarks/yenisei_cmip5_{VARIABLE}.json').read_text())['summary']
             for key,value in reference.items():
                 if isinstance(value,str):
                     assert summary[key]==value
