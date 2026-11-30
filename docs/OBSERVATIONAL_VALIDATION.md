@@ -14,7 +14,26 @@ Compare 12 monthly climatologies, annual day-weighted temperature means and annu
 
 ## Multi-basin expansion
 
-Prespecify initial contrasting basins: Yenisei (cold continental), Amazon (humid tropical), Nile (arid/heterogeneous), Rhine (smaller temperate), Mississippi (large temperate agricultural basin with strong hydroclimatic gradients), Colorado River of the southwestern United States and Mexico (semiarid, snowmelt-dependent basin; distinguish from the Texas Colorado River), Mekong (monsoonal, transboundary basin supporting rice production and fisheries), Yellow River (Huang He, northern China; water scarcity, monsoon variability and irrigation demand), Murray–Darling (southeastern Australia; drought, irrigation, water allocation and ENSO sensitivity), and Zambezi (southern Africa; seasonal rainfall, drought, rainfed agriculture, hydropower and transboundary water management). Verify unique GRDC identifiers, polygon area, bounds and coverage before processing. These are methodological test cases, not a representative global sample. Reuse each downloaded model dataset across basins.
+Prespecified research suite (12 basins), selected purposively for agricultural and food-security relevance and hydroclimatic diversity across six continents:
+
+| Continent | Basin | Scientific rationale |
+|---|---|---|
+| North America | Mississippi | Global grain and oilseed breadbasket |
+| North America | Colorado (southwestern US and Mexico) | Snowmelt, irrigation and water scarcity |
+| South America | Paraná–La Plata | Grain and oilseed production |
+| South America | Amazon | Humid equatorial climate, agricultural frontier and fisheries |
+| Europe | Danube | European grain production and continental climate gradients |
+| Africa | Nile | Irrigation-dependent food security |
+| Africa | Zambezi | Rainfed agriculture, drought and ENSO |
+| Asia | Mekong | Monsoon rice and fisheries |
+| Asia | Yellow River (Huang He) | Irrigation and water scarcity |
+| Asia | Ganges–Brahmaputra | Rice, wheat, monsoon and population exposure |
+| Asia | Indus | Irrigation, heat and mountain hydrology |
+| Australia | Murray–Darling | Drought, irrigation and ENSO |
+
+The Yenisei is a thirteenth computational basin, retained separately as the legacy MATLAB/Python regression benchmark; it is provisionally outside the primary agricultural research sample. Freeze the research suite before inspecting comparative results. Any later inclusion or exclusion must be justified independently of results. The suite is not statistically representative of global basins.
+
+Verify unique GRDC identifiers, outlet definitions, polygon areas, bounds and coverage before processing. In particular, verify whether Paraná–La Plata and Ganges–Brahmaputra require unions of nonoverlapping component polygons; do not silently substitute narrower basins. Reuse each downloaded model dataset across basins. Quantify agricultural relevance using cropland, irrigated area, crop production and population exposure before publication.
 
 ## CMIP6
 
