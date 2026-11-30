@@ -9,6 +9,10 @@ permissions:
   contents: read
 jobs:
   benchmark:
+    strategy:
+      fail-fast: false
+      matrix:
+        variable: [tas, pr]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -17,13 +21,17 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r python/requirements.txt 'intake-esgf>=2026.9.28' requests
-      - run: python python/yenisei_benchmark.py --project CMIP5
+      - run: python python/yenisei_benchmark.py --project CMIP5 --variable ${{ matrix.variable }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: cmip5-yenisei-benchmark
+          name: cmip5-yenisei-${{ matrix.variable }}
           path: |
             results/yenisei_cmip5/*.json
             results/yenisei_cmip5/*.csv
             results/yenisei_cmip5/*.geojson
+            results/yenisei_cmip5_pr/*.json
+            results/yenisei_cmip5_pr/*.csv
+            results/yenisei_cmip5_pr/*.geojson
+            results/yenisei_cmip5_pr/volume.nc
           if-no-files-found: warn
