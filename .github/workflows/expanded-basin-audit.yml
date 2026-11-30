@@ -1,0 +1,23 @@
+name: Expanded basin candidate audit
+on:
+  push:
+    paths:
+      - '.github/workflows/expanded-basin-audit.yml'
+  workflow_dispatch:
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    env:
+      EXPAND_BASINS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r python/requirements.txt requests
+      - run: python python/audit_basin_geometries.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: expanded-basin-audit
+          path: results/basin_geometry/
