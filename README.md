@@ -6,7 +6,7 @@
 
 This research software extends the original MATLAB CMIP5 river-basin analysis, including the Yenisei application, into a modular Python workflow for extracting, aggregating and comparing climate simulations over hydrologically meaningful regions.
 
-**Status (29 November 2026):** Synthetic Python tests have passed. The initial live CMIP7 historical temperature catalog query returned NoSearchResults; actual CMIP7 data ingestion and basin-scale numerical validation remain outstanding. No cross-generation scientific conclusions are claimed.
+**Status (29 November 2026):** Synthetic tests and the live CMIP5 Yenisei temperature benchmark passed (CanESM2 r2i1p1, 1981–2005, 300 months). CMIP5 precipitation and optimized catalog retrieval are implemented but not yet runtime-validated. CMIP7 live discovery remains outstanding.
 
 ## 1. Scientific objectives
 
@@ -179,8 +179,8 @@ Global attributes record weighting method, source variable and source file names
 |---|---|
 | Synthetic coordinate alignment, leap-month conversion, missing-value means, fractional overlap and catalog facet tests | Passed in GitHub Actions |
 | Live CMIP7 catalog discovery | First query unsuccessful (NoSearchResults) |
-| Verified watershed polygon and independent area closure | Pending |
-| Real model dataset ingestion and calendar/unit verification | Pending |
+| Verified watershed polygon and independent area closure | CMIP5 Yenisei: closure 1.0000000000088471 |
+| Real model dataset ingestion and calendar/unit verification | CMIP5 temperature passed; precipitation pending |
 | MATLAB–Python numerical comparison | Pending |
 | Cross-generation analysis and observational benchmarking | Pending |
 
@@ -215,3 +215,12 @@ CI: [Python test results](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs
 - [HydroBASINS](https://www.hydrosheds.org/products/hydrobasins)
 
 Cite the original model and observation datasets, watershed products and the specific software commit used in any publication. This is research software in development, not a validated operational hydrological forecast product.
+
+### CMIP5 live regression and precipitation benchmark
+
+Reference: [verified temperature summary](benchmarks/yenisei_cmip5_tas.json), transcribed from benchmark #3 logs. The temperature run now checks this reference at relative and absolute tolerance 1e-6. The CMIP5 benchmark uses the US ESGF catalog only and requires CanESM2 r2i1p1; missing reference data fail rather than silently switching members.
+
+    python python/yenisei_benchmark.py --project CMIP5 --variable tas
+    python python/yenisei_benchmark.py --project CMIP5 --variable pr
+
+Precipitation uses native-calendar monthly flux integration (kg m-2 s-1 to mm/month). Fractional overlap area times depth in meters gives monthly basin precipitation volume in m3; complete coverage is required. Annual totals sum all twelve months. This is precipitation input volume, not discharge or runoff. Precipitation outputs are stored separately in results/yenisei_cmip5_pr. New regression checks, optimized retrieval and precipitation calculations await live execution.
