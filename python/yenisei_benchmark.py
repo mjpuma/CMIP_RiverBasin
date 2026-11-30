@@ -13,6 +13,8 @@ import requests
 import xarray as xr
 from intake_esgf import ESGFCatalog
 
+MODEL='CanESM2'
+MEMBER='r2i1p1'
 OUT=Path('results/yenisei')
 PROJECT='CMIP7'
 VARIABLE='tas'
@@ -69,8 +71,8 @@ def climate():
     q=dict(project='CMIP7',experiment_id='historical',variable_id='tas',frequency='mon',region='glb',variable_branding_suffix='tavg-h2m-hxy-u')
     model_field,member_field,preferred_model,preferred_member,grid_fields='source_id','variant_label','CanESM5-1','r1i1p1f1',['grid_label']
     if PROJECT=='CMIP5':
-        q=dict(project='CMIP5',experiment='historical',variable=VARIABLE,time_frequency='mon',cmor_table='Amon',model='CanESM2')
-        model_field,member_field,preferred_model,preferred_member,grid_fields='model','ensemble','CanESM2','r2i1p1',[]
+        q=dict(project='CMIP5',experiment='historical',variable=VARIABLE,time_frequency='mon',cmor_table='Amon',model=MODEL)
+        model_field,member_field,preferred_model,preferred_member,grid_fields='model','ensemble',MODEL,MEMBER,[]
     from intake_esgf import conf
     from intake_esgf.exceptions import NoSearchResults
     save('query.json',q)
@@ -84,7 +86,7 @@ def climate():
     if PROJECT=='CMIP5':
         cat.df=cat.df.loc[cat.df[member_field]==preferred_member].copy()
         if cat.df.empty:
-            raise ValueError('Required reference member r2i1p1 not found; no silent substitution')
+            raise ValueError('Required reference member not found; no silent substitution')
     records=json.loads(cat.df.to_json(orient='records'))
     save('catalog.json',{'query':q,'records':records})
     # Select only from records actually returned, never infer a member or grid.
