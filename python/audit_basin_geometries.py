@@ -24,6 +24,11 @@ SPECS={
 "murray_darling":(["murray darling","murray"],.85,1.2,145,-33),
 "yenisei":(["yenisei","yenisey","enisey","enisei","jenissei","jenissej"],2.2,2.9,93,60)}
 IDS={"mississippi":[4219],"colorado":[4405],"la_plata":[3238,3243,3248],"amazon":[3203],"danube":[6202],"nile":[1229],"zambezi":[1325],"mekong":[2421],"yellow":[2434],"ganges_brahmaputra":[2306,2302,2315],"indus":[2309],"murray_darling":[5309],"yenisei":[2117]}
+# Candidate expansion is opt-in to preserve pilot reproducibility.
+import os
+if os.environ.get("EXPAND_BASINS")=="1":
+    SPECS.update({"juba_shabelle":(["jubba"],.5,.9,42,5),"niger":(["niger"],1.7,2.4,5,13),"dnieper":(["dnieper"],.45,.6,31,50)})
+    IDS.update({"juba_shabelle":[1308],"niger":[1228],"dnieper":[6204]})
 EXPECTED_ARCHIVE="24734928860cbb3d5be735ede8e0ad5a34d4cd7df6908e9f448fc07f30c9b9ea"
 def norm(s):
     return re.sub(r"[^\w]+"," ",str(s).casefold()).strip().removesuffix(" river")
