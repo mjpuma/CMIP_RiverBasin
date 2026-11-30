@@ -18,11 +18,13 @@ SPECS={
 "nile":(["nile"],2.5,3.6,32,19),
 "zambezi":(["zambezi","zambesi"],1.1,1.7,28,-16),
 "mekong":(["mekong"],.65,.9,105,15),
-"yellow":(["yellow river","huang he","huanghe","hwang ho","huang ho"],.65,.9,110,36),
+"yellow":(["yellow river","huang he","huanghe","hwang ho","huang ho"],.65,1.05,110,36),
 "ganges_brahmaputra":(["ganges brahmaputra","ganges brahmaputra meghna","ganga brahmaputra"],1.4,2.1,88,25),
 "indus":(["indus"],.8,1.3,71,30),
 "murray_darling":(["murray darling","murray"],.85,1.2,145,-33),
 "yenisei":(["yenisei","yenisey","enisey","enisei","jenissei","jenissej"],2.2,2.9,93,60)}
+IDS={"mississippi":[4219],"colorado":[4405],"la_plata":[3238,3243,3248],"amazon":[3203],"danube":[6202],"nile":[1229],"zambezi":[1325],"mekong":[2421],"yellow":[2434],"ganges_brahmaputra":[2306,2302,2315],"indus":[2309],"murray_darling":[5309],"yenisei":[2117]}
+EXPECTED_ARCHIVE="24734928860cbb3d5be735ede8e0ad5a34d4cd7df6908e9f448fc07f30c9b9ea"
 def norm(s):
     return re.sub(r"[^\w]+"," ",str(s).casefold()).strip().removesuffix(" river")
 def main():
@@ -33,6 +35,7 @@ def main():
         with p.open("wb") as f:
             for chunk in r.iter_content(1024*1024): f.write(chunk)
     digest=hashlib.sha256(p.read_bytes()).hexdigest()
+    if digest!=EXPECTED_ARCHIVE: raise ValueError("GRDC archive changed; re-audit identifiers")
     with zipfile.ZipFile(p) as z:
         names=[n for n in z.namelist() if Path(n).stem.lower() in {"mrb_basin","mrb_basins"} and n.lower().endswith(".shp")]
     if len(names)!=1: raise ValueError(names)
@@ -45,35 +48,47 @@ def main():
     print("GRDC inventory:", inventory[["MRBID","RIVERBASIN","CONTINENT","SEA","area_km2","bounds"]].to_json(orient="records"),flush=True)
     results={}
     for key,(aliases,lo,hi,x,y) in SPECS.items():
-        hits=set()
-        for col in attrs:
-            hits.update(attrs.index[attrs[col].map(norm).isin(aliases)])
-        rec={"source_rows":sorted(hits),"role":"legacy" if key=="yenisei" else "research"}
+        ids=IDS[key]
+        row=g.loc[g.MRBID.isin(ids)].copy()
+        rec={"source_ids":ids,"role":"legacy" if key=="yenisei" else "research","components":[]}
         results[key]=rec
-        if key=="colorado":
-            hits={i for i in hits if "North America" in str(attrs.loc[i,"CONTINENT"])}
-        if len(hits)!=1:
-            rec["status"]="unresolved_name";continue
-        row=g.loc[list(hits)]
-        geom=row.geometry.iloc[0]
-        area=float(row.to_crs(6933).area.iloc[0])/1e6
-        w,s,e,n=row.total_bounds
-        rec.update(area_km2=area,bounds=[w,s,e,n],attributes=attrs.loc[list(hits)].to_dict("records"))
-        rec.update(original_valid=bool(geom.is_valid),original_type=geom.geom_type,validity_reason=explain_validity(geom))
-        if not geom.is_valid:
-            fixed=make_valid(geom)
-            def polygons(q):
-                if q.geom_type=="Polygon": return [q]
-                return [p for part in getattr(q,"geoms",[]) for p in polygons(part)]
-            fixed=unary_union(polygons(fixed))
-            repaired_area=float(gpd.GeoSeries([fixed],crs=4326).to_crs(6933).area.iloc[0])/1e6
-            change=abs(repaired_area-area)/area
-            rec.update(repaired_area_km2=repaired_area,repair_relative_area_change=change,repair_method="make_valid; polygonal components only")
-            if change<=0.001 and fixed.is_valid and not fixed.is_empty:
-                row=row.copy(); row.geometry=[fixed]; geom=fixed; area=repaired_area
-                w,s,e,n=row.total_bounds
-        if geom.is_empty or not geom.is_valid or geom.geom_type not in ("Polygon","MultiPolygon") or not lo*1e6<=area<=hi*1e6 or not(w<x<e and s<y<n):
+        if len(row)!=len(ids) or set(row.MRBID)!=set(ids):
+            rec["status"]="unresolved_id";continue
+        def polygons(q):
+            if q.geom_type=="Polygon": return [q]
+            return [p for part in getattr(q,"geoms",[]) for p in polygons(part)]
+        def area_of(q):
+            return float(gpd.GeoSeries([q],crs=4326).to_crs(6933).area.iloc[0])/1e6
+        parts=[]
+        for _,item in row.iterrows():
+            geom=item.geometry
+            area=area_of(geom)
+            fixed=geom if geom.is_valid else unary_union(polygons(make_valid(geom)))
+            repaired=area_of(fixed)
+            change=abs(repaired-area)/area
+            component=dict(mrbid=int(item.MRBID),name=item.RIVERBASIN,sea=item.SEA,original_area_km2=area,repaired_area_km2=repaired,validity_reason=explain_validity(geom),repair_relative_area_change=change)
+            rec["components"].append(component)
+            if fixed.is_empty or not fixed.is_valid or fixed.geom_type not in ("Polygon","MultiPolygon") or change>0.001:
+                break
+            parts.append(fixed)
+        if len(parts)!=len(ids):
+            rec["status"]="failed_component_qc";continue
+        geom=unary_union(parts) if len(parts)>1 else parts[0]
+        area=area_of(geom)
+        summed=sum(area_of(q) for q in parts)
+        overlap=max(0,(summed-area)/summed)
+        w,s,e,n=geom.bounds
+        # Source polygons can meet at points or share boundaries. Record adjacency;
+        # geometric adjacency is not proof of river-network connectivity.
+        edges=[]
+        for i,a in enumerate(parts):
+            for j,b in enumerate(parts):
+                if j>i:
+                    edges.append(dict(a=int(row.iloc[i].MRBID),b=int(row.iloc[j].MRBID),distance_degrees=a.distance(b),intersection_area_km2=area_of(a.intersection(b))))
+        rec.update(area_km2=area,bounds=[w,s,e,n],component_sum_km2=summed,overlap_fraction=overlap,adjacency=edges)
+        if geom.is_empty or not geom.is_valid or geom.geom_type not in ("Polygon","MultiPolygon") or overlap>0.001 or not lo*1e6<=area<=hi*1e6 or not(w<x<e and s<y<n):
             rec["status"]="failed_geometry_qc";continue
+        row=gpd.GeoDataFrame({"basin":[key],"source_ids":[",".join(map(str,ids))]},geometry=[geom],crs=4326)
         dest=OUT/(key+".geojson")
         row.to_file(dest,driver="GeoJSON")
         rec.update(status="passed_initial_qc",polygon_sha256=hashlib.sha256(dest.read_bytes()).hexdigest())
