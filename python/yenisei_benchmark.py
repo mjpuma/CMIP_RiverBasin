@@ -73,6 +73,9 @@ def climate():
     if PROJECT=='CMIP5':
         q=dict(project='CMIP5',experiment='historical',variable=VARIABLE,time_frequency='mon',cmor_table='Amon',model=MODEL)
         model_field,member_field,preferred_model,preferred_member,grid_fields='model','ensemble',MODEL,MEMBER,[]
+    if PROJECT=='CMIP6':
+        q=dict(project='CMIP6',experiment_id='historical',variable_id=VARIABLE,table_id='Amon',source_id=MODEL,member_id=MEMBER,grid_label='gn')
+        model_field,member_field,preferred_model,preferred_member,grid_fields='source_id','member_id',MODEL,MEMBER,['grid_label']
     from intake_esgf import conf
     from intake_esgf.exceptions import NoSearchResults
     save('query.json',q)
@@ -83,7 +86,7 @@ def climate():
     except NoSearchResults:
         save('catalog.json',{'query':q,'records':[],'status':'no_search_results'})
         raise
-    if PROJECT=='CMIP5':
+    if PROJECT in ('CMIP5','CMIP6'):
         cat.df=cat.df.loc[cat.df[member_field]==preferred_member].copy()
         if cat.df.empty:
             raise ValueError('Required reference member not found; no silent substitution')
