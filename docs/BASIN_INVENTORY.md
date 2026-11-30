@@ -1,0 +1,3 @@
+# Frozen preliminary GRDC basin inventory
+
+Use the archive SHA-256 and explicit MRBIDs in `python/audit_basin_geometries.py`. All 13 geometries passed run 46357737227. Twelve research basins and Yenisei (legacy regression control). Yellow River MRBID 2434 is approximately 963,345 km² versus conventional estimates near 795,000 km²; investigate spatial boundary differences before publication. Paraná–La Plata and Ganges–Brahmaputra–Meghna are unions with negligible overlap and adjacent components; independent outlet and boundary checks remain pending. These are provisional reference geometries for preliminary CMIP5 analysis, not independently validated hydrological delineations. No silent substitution or archive change is permitted.
