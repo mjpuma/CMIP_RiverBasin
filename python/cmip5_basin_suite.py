@@ -12,11 +12,13 @@ def main():
     p.add_argument('--variable',choices=['tas','pr'],required=True)
     p.add_argument('--model',default='CanESM2')
     p.add_argument('--member',default='r2i1p1')
+    p.add_argument('--project',choices=['CMIP5','CMIP6'],default='CMIP5')
     args=p.parse_args()
     VARIABLE,MODEL,MEMBER=args.variable,args.model,args.member
-    PROJECT='CMIP5'
+    PROJECT=args.project
     END_YEAR=2005
     root=Path('results/cmip5_suite')/VARIABLE if MODEL=='CanESM2' else Path('results/cmip5_ensemble')/MODEL/VARIABLE
+    if PROJECT=='CMIP6': root=Path('results/cmip6_ensemble')/MODEL/VARIABLE
     root.mkdir(parents=True,exist_ok=True)
     benchmark.MODEL=MODEL
     benchmark.MEMBER=MEMBER
@@ -75,7 +77,7 @@ def run_basin(key,polygon,area,files):
             summary={k[:-2]+'_mm' if k.endswith('_c') else k:v for k,v in summary.items()}
             summary.update(variable='pr',mean_annual_total_mm=float(a.groupby('time.year').sum().mean()),mean_annual_volume_m3=float(volume.groupby('time.year').sum().mean()),monthly_volume_climatology_m3=volume.groupby('time.month').mean().values.tolist())
             volume.rename('precipitation_volume_m3').assign_attrs(units='m3').to_netcdf(OUT/'volume.nc')
-        if key=='yenisei' and MODEL=='CanESM2' and MEMBER=='r2i1p1':
+        if PROJECT=='CMIP5' and key=='yenisei' and MODEL=='CanESM2' and MEMBER=='r2i1p1':
             reference=json.loads(Path(f'benchmarks/yenisei_cmip5_{VARIABLE}.json').read_text())['summary']
             for metric,value in reference.items():
                 if isinstance(value,str):
