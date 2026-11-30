@@ -72,11 +72,11 @@ def run_basin(key,polygon,area,files):
             volume.rename('precipitation_volume_m3').assign_attrs(units='m3').to_netcdf(OUT/'volume.nc')
         if key=='yenisei':
             reference=json.loads(Path(f'benchmarks/yenisei_cmip5_{VARIABLE}.json').read_text())['summary']
-            for key,value in reference.items():
+            for metric,value in reference.items():
                 if isinstance(value,str):
-                    assert summary[key]==value
+                    assert summary[metric]==value
                 else:
-                    np.testing.assert_allclose(summary[key],value,rtol=1e-6,atol=1e-6,err_msg=key)
+                    np.testing.assert_allclose(summary[metric],value,rtol=1e-6,atol=1e-6,err_msg=metric)
         summary.update(basin=key,variable=VARIABLE,area_km2=area)
         save('summary.json',summary)
         print(json.dumps(summary,indent=2),flush=True)
