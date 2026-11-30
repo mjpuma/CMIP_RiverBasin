@@ -7,14 +7,19 @@ import yenisei_benchmark as benchmark
 from audit_basin_geometries import SPECS
 
 def main():
-    global OUT,PROJECT,END_YEAR,VARIABLE
+    global OUT,PROJECT,END_YEAR,VARIABLE,MODEL,MEMBER
     p=argparse.ArgumentParser()
     p.add_argument('--variable',choices=['tas','pr'],required=True)
-    VARIABLE=p.parse_args().variable
+    p.add_argument('--model',default='CanESM2')
+    p.add_argument('--member',default='r2i1p1')
+    args=p.parse_args()
+    VARIABLE,MODEL,MEMBER=args.variable,args.model,args.member
     PROJECT='CMIP5'
     END_YEAR=2005
-    root=Path('results/cmip5_suite')/VARIABLE
+    root=Path('results/cmip5_suite')/VARIABLE if MODEL=='CanESM2' else Path('results/cmip5_ensemble')/MODEL/VARIABLE
     root.mkdir(parents=True,exist_ok=True)
+    benchmark.MODEL=MODEL
+    benchmark.MEMBER=MEMBER
     benchmark.OUT=root
     benchmark.PROJECT=PROJECT
     benchmark.VARIABLE=VARIABLE
@@ -70,16 +75,16 @@ def run_basin(key,polygon,area,files):
             summary={k[:-2]+'_mm' if k.endswith('_c') else k:v for k,v in summary.items()}
             summary.update(variable='pr',mean_annual_total_mm=float(a.groupby('time.year').sum().mean()),mean_annual_volume_m3=float(volume.groupby('time.year').sum().mean()),monthly_volume_climatology_m3=volume.groupby('time.month').mean().values.tolist())
             volume.rename('precipitation_volume_m3').assign_attrs(units='m3').to_netcdf(OUT/'volume.nc')
-        if key=='yenisei':
+        if key=='yenisei' and MODEL=='CanESM2' and MEMBER=='r2i1p1':
             reference=json.loads(Path(f'benchmarks/yenisei_cmip5_{VARIABLE}.json').read_text())['summary']
             for metric,value in reference.items():
                 if isinstance(value,str):
                     assert summary[metric]==value
                 else:
                     np.testing.assert_allclose(summary[metric],value,rtol=1e-6,atol=1e-6,err_msg=metric)
-        summary.update(basin=key,variable=VARIABLE,area_km2=area)
+        summary.update(basin=key,variable=VARIABLE,area_km2=area,model=MODEL,member=MEMBER)
         save('summary.json',summary)
         print(json.dumps(summary,indent=2),flush=True)
         import pandas as pd
-        pd.DataFrame({'year':a.time.dt.year.values,'month':a.time.dt.month.values,('fractional_c' if VARIABLE=='tas' else 'fractional_mm'):a.values,('center_c' if VARIABLE=='tas' else 'center_mm'):b.values,'valid_area_fraction':f.valid_area_fraction.values}).to_csv(OUT/'monthly.csv',index=False)
+        pd.DataFrame({'year':a.time.dt.year.values,'month':a.time.dt.month.values,'days':a.time.dt.days_in_month.values,('fractional_c' if VARIABLE=='tas' else 'fractional_mm'):a.values,('center_c' if VARIABLE=='tas' else 'center_mm'):b.values,'valid_area_fraction':f.valid_area_fraction.values}).to_csv(OUT/'monthly.csv',index=False)
 if __name__=='__main__': main()
