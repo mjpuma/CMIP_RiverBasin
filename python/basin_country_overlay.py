@@ -27,14 +27,16 @@ def main():
         if k=="yenisei":continue
         b=gpd.read_file(OUT/(k+".geojson")).geometry.iloc[0]
         parts=[]
-        for _,c in countries.loc[countries.intersects(b)].iterrows():
-            g=poly(make_valid(b.intersection(c.geometry)))
+        remaining=b
+        for _,c in countries.loc[countries.intersects(b)].sort_values("ADM0_A3").iterrows():
+            g=poly(make_valid(remaining.intersection(c.geometry)))
             if g.is_empty or area(g)<=0:continue
             parts.append(g)
+            remaining=poly(make_valid(remaining.difference(g)))
             rows.append(dict(basin=k,intersection_id=k+"__"+c.ADM0_A3,admin_code=c.ADM0_A3,iso3=c.ISO_A3,country=c.ADMIN,area_km2=area(g),geometry=g))
         u=unary_union(parts)
         overlap=max(0,sum(map(area,parts))-area(u))
-        residual=poly(make_valid(b.difference(u)))
+        residual=remaining
         if not residual.is_empty and area(residual)>0:
             rows.append(dict(basin=k,intersection_id=k+"__UNASSIGNED",admin_code="UNASSIGNED",iso3=None,country="Unassigned boundary residual",area_km2=area(residual),geometry=residual))
         audit.append(dict(basin=k,basin_area_km2=area(b),assigned_area_km2=area(u),residual_area_km2=area(residual),overlap_km2=overlap))
@@ -45,7 +47,7 @@ def main():
     g.to_file(DEST/"intersections.geojson",driver="GeoJSON")
     g.drop(columns="geometry").to_csv(DEST/"intersections.csv",index=False)
     pd.DataFrame(audit).to_csv(DEST/"intersection_audit.csv",index=False)
-    (DEST/"boundary_manifest.json").write_text(json.dumps(dict(url=URL,sha256=hashlib.sha256(r.content).hexdigest(),convention="Natural Earth de facto; ISO crosswalk unresolved where ISO_A3=-99"),indent=2))
+    (DEST/"boundary_manifest.json").write_text(json.dumps(dict(url=URL,sha256=hashlib.sha256(r.content).hexdigest(),convention="Natural Earth de facto; overlapping claims assigned in deterministic ADM0_A3 order for pilot only; ISO crosswalk unresolved where ISO_A3=-99"),indent=2))
     p.unlink()
     print(g.drop(columns="geometry").to_string(index=False),flush=True)
     records=[]
@@ -72,5 +74,9 @@ def main():
     assert len(check)==144
     check["difference"]=check.value_parts-check.value_basin
     check.to_csv(DEST/"crop_closure.csv",index=False)
-    assert np.allclose(check.value_parts,check.value_basin,rtol=.001,atol=.01)
+    check["relative_difference"]=check.difference/check.value_basin.replace(0,np.nan)
+    bad=~np.isclose(check.value_parts,check.value_basin,rtol=.001,atol=.01)
+    print("Crop closure failures:",check.loc[bad].to_string(index=False),flush=True)
+    check.to_csv(DEST/"crop_closure.csv",index=False)
+    assert not bad.any(), "Crop allocation does not conserve basin totals"
 if __name__=="__main__":main()
