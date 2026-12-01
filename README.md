@@ -1,4 +1,6 @@
-<p align="center"><img src="assets/cmip_river_basin_logo.png" alt="CMIP River Basin logo: watershed, river network and climate model globe" width="720"></p>
+# <p align="center"><img src="assets/cmip_river_basin_logo.png" alt="CMIP River Basin logo: watershed, river network and climate model globe" width="720"></p>
+
+**Research framework:** The [River Basin Food-System Typology (RBFST)](docs/FOOD_SYSTEM_TYPOLOGY.md) is the primary proposed scientific contribution. Cross-generational CMIP analysis is its first application. The typology is developed independently of climate results; empirical classification is pending.
 
 # CMIP River Basin
 
