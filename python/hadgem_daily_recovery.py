@@ -12,7 +12,7 @@ def recover():
     v=b.VARIABLE
     conf.set(no_indices=True,indices={'ESGF2-US-1.5-Catalog':True,'esgf.ceda.ac.uk':False,'esgf-data.dkrz.de':False,'esgf-node.ipsl.upmc.fr':False})
     q=dict(project='CMIP5',model='HadGEM2-ES',experiment='historical',variable=v,time_frequency='day')
-    cat=ESGFCatalog().search(file_start='1981-01-01',file_end=f'{b.END_YEAR}-12-30',**q)
+    cat=ESGFCatalog().search(file_start=f'{b.START_YEAR}-01-01',file_end=f'{b.END_YEAR}-12-30',**q)
     cat.df=cat.df.loc[cat.df.ensemble=='r1i1p1'].copy()
     assert len(cat.df)==1,cat.df
     b.save('selected_dataset.json',json.loads(cat.df.to_json(orient='records'))[0])
@@ -32,19 +32,19 @@ def recover():
             if static is None: static=grid
             else: xr.testing.assert_identical(static,grid)
             t=ds.time
-            d=ds[v].where((t.dt.year>=1981)&(t.dt.year<=b.END_YEAR),drop=True).load()
+            d=ds[v].where((t.dt.year>=b.START_YEAR)&(t.dt.year<=b.END_YEAR),drop=True).load()
             parts.append(d)
             provenance.append(dict(file=p.name,sha256=b.sha(p),first=str(t.values[0]),last=str(t.values[-1])))
     a=xr.concat(parts,dim='time',join='exact').sortby('time')
-    expected=[(y,m,d) for y in range(1981,b.END_YEAR+1) for m in range(1,13) for d in range(1,31)]
+    expected=[(y,m,d) for y in range(b.START_YEAR,b.END_YEAR+1) for m in range(1,13) for d in range(1,31)]
     actual=list(zip(a.time.dt.year.values,a.time.dt.month.values,a.time.dt.day.values))
     b.save('daily_provenance.json',dict(files=provenance,expected_days=len(expected),actual_days=len(actual),calendar='360_day',aggregation='daily means to monthly mean; flux retained'))
     assert actual==expected, f'Incomplete or duplicate daily record: {len(actual)} days, {actual[0]} to {actual[-1]}'
     assert np.isfinite(a.values).all()
     if v=='pr': assert float(a.min())>=-1e-8
     monthly=a.resample(time='MS').mean(skipna=False,keep_attrs=True)
-    assert monthly.sizes['time']==12*(b.END_YEAR-1980)
-    monthly=monthly.assign_coords(time=[cftime.Datetime360Day(y,m,16) for y in range(1981,b.END_YEAR+1) for m in range(1,13)])
+    assert monthly.sizes['time']==12*(b.END_YEAR-b.START_YEAR+1)
+    monthly=monthly.assign_coords(time=[cftime.Datetime360Day(y,m,16) for y in range(b.START_YEAR,b.END_YEAR+1) for m in range(1,13)])
     ds=monthly.to_dataset(name=v)
     for name in static.data_vars: ds[name]=static[name]
     for axis in ['lat','lon']: ds[axis].attrs.update(static[axis].attrs)
