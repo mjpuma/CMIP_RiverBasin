@@ -21,7 +21,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: basin-country-food-overlay
-          run-id: 46654277891
+          run-id: 46723958232
           github-token: ${{ github.token }}
           path: results/food_typology
       - run: python python/audit_basin_geometries.py
