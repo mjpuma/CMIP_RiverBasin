@@ -43,6 +43,9 @@ def main():
         assert abs(area(u)+area(residual)-area(b))/area(b)<0.001
     g=gpd.GeoDataFrame(rows,crs=4326)
     assert g.intersection_id.is_unique
+    # Repair polygonal output before raster operations; reject remaining invalidity.
+    g.geometry=g.geometry.map(lambda geom:poly(make_valid(geom)))
+    assert g.is_valid.all() and not g.is_empty.any(), "Invalid or empty country partition"
     g.to_file(DEST/"intersections.geojson",driver="GeoJSON")
     g.drop(columns="geometry").to_csv(DEST/"intersections.csv",index=False)
     pd.DataFrame(audit).to_csv(DEST/"intersection_audit.csv",index=False)
@@ -57,7 +60,8 @@ def main():
                 bands=[i+1 for i,d in enumerate(src.descriptions) if d and (code in d.lower() or crop in d.lower())]
                 assert len(bands)==1
                 for k,group in g.groupby("basin"):
-                    w=from_bounds(*group.total_bounds,transform=src.transform).round_offsets().round_lengths()
+                    basin=gpd.read_file(OUT/(k+".geojson")).geometry.iloc[0]
+                    w=from_bounds(*basin.bounds,transform=src.transform).round_offsets().round_lengths()
                     w=Window(w.col_off-2,w.row_off-2,w.width+4,w.height+4).intersection(Window(0,0,src.width,src.height))
                     a=src.read(bands[0],window=w,masked=True).astype("float64")
                     a=np.asarray(a.filled(np.nan),dtype=np.float64)
@@ -74,11 +78,9 @@ def main():
                     y=tr.f+rr*tr.e
                     cells=shapely.box(x,y+tr.e,x+tr.a,y)
                     cellarea=abs(tr.a*tr.e)
-                    basin=gpd.read_file(OUT/(k+".geojson")).geometry.iloc[0]
                     def fractions(geom):
-                        f=np.zeros(len(cells),dtype=np.float64)
-                        idx=np.flatnonzero(shapely.intersects(cells,geom))
-                        f[idx]=shapely.area(shapely.intersection(cells[idx],geom))/cellarea
+                        # Direct intersections, as in the successful independent audits.
+                        f=shapely.area(shapely.intersection(cells,geom))/cellarea
                         assert np.all((f>=-1e-9)&(f<=1+1e-9))
                         return np.clip(f,0,1)
                     fb=fractions(basin)
@@ -87,7 +89,12 @@ def main():
                         f=fractions(item.geometry)
                         fp+=f
                         records.append(dict(basin=k,intersection_id=item.intersection_id,crop=crop,variable=v,technology=t,value=float(np.dot(a[rr,cc],f)),valid_cell_equivalents=float(f.sum())))
-                    assert np.allclose(fp,fb,rtol=0,atol=1e-8),(k,crop,v,t,float(np.max(np.abs(fp-fb),initial=0)))
+                    err=np.abs(fp-fb)
+                    if np.any(err>1e-8):
+                        bad=err>1e-8
+                        pd.DataFrame(dict(row=rr[bad]+int(w.row_off),col=cc[bad]+int(w.col_off),value=a[rr[bad],cc[bad]],basin_fraction=fb[bad],parts_fraction=fp[bad])).to_csv(DEST/f"closure_failure_{k}_{crop}_{v}_{t}.csv",index=False)
+                    assert np.allclose(fp,fb,rtol=0,atol=1e-8),(k,crop,v,t,float(np.max(err,initial=0)))
+                    print("Cell closure passed",k,crop,v,t,float(np.max(err,initial=0)),flush=True)
     d=pd.DataFrame(records)
     d.to_csv(DEST/"intersection_crops.csv",index=False)
     prior=pd.read_csv(DEST/"production.csv")
