@@ -62,10 +62,13 @@ def main():
                     w=from_bounds(*group.total_bounds,transform=src.transform).round_offsets().round_lengths()
                     w=Window(w.col_off-2,w.row_off-2,w.width+4,w.height+4).intersection(Window(0,0,src.width,src.height))
                     a=src.read(bands[0],window=w,masked=True).astype("float64")
-                    rs=NumPyRasterSource(a,*bounds(w,src.transform),srs_wkt=src.crs.to_wkt())
+                    a=np.asarray(a.filled(np.nan),dtype=np.float64)
+                    a[(~np.isfinite(a)) | (a < -1e30)]=np.nan
+                    assert np.all(a[np.isfinite(a)]>=0)
+                    rs=NumPyRasterSource(a,*bounds(w,src.transform),srs_wkt=src.crs.to_wkt(),nodata=np.nan)
                     z=exact_extract(rs,group,["sum","count"],include_cols=["intersection_id"],output="pandas")
                     for _,item in z.iterrows():
-                        records.append(dict(basin=k,intersection_id=item.intersection_id,crop=crop,variable=v,technology=t,value=item["sum"] if item["count"]>0 else None,valid_cell_equivalents=item["count"]))
+                        records.append(dict(basin=k,intersection_id=item.intersection_id,crop=crop,variable=v,technology=t,value=item["sum"] if item["count"]>0 else 0.0,valid_cell_equivalents=item["count"]))
     d=pd.DataFrame(records)
     d.to_csv(DEST/"intersection_crops.csv",index=False)
     prior=pd.read_csv(DEST/"production.csv")
