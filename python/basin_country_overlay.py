@@ -58,6 +58,8 @@ def main():
     p.unlink()
     print(g.drop(columns="geometry").to_string(index=False),flush=True)
     records=[]
+    weight_cache={}
+    geometry_audit=[]
     from rasterio.windows import from_bounds,Window,bounds
     for v,t in [("production","all"),("harvested_area","all"),("production","irrigated")]:
         with rasterio.open(BASE+f"spam2020-{v}-{t}.tif") as src:
@@ -78,7 +80,8 @@ def main():
                     import shapely
                     tr=src.window_transform(w)
                     assert tr.b==0 and tr.d==0 and tr.a>0 and tr.e<0
-                    rr,cc=np.where(np.isfinite(a))
+                    # Geometry must be independent of crop-specific missing-data masks.
+                    rr,cc=np.indices(a.shape).reshape(2,-1)
                     x=tr.c+cc*tr.a
                     y=tr.f+rr*tr.e
                     cells=shapely.box(x,y+tr.e,x+tr.a,y)
@@ -88,14 +91,36 @@ def main():
                         f=shapely.area(shapely.intersection(cells,geom,grid_size=0))/cellarea
                         assert np.all((f>=-1e-9)&(f<=1+1e-9))
                         return np.clip(f,0,1)
-                    fb=fractions(basin)
-                    fp=np.zeros(len(cells))
-                    detail={}
-                    for _,item in group.iterrows():
-                        f=fractions(item.geometry)
-                        fp+=f
-                        detail[item.intersection_id]=f
-                        records.append(dict(basin=k,intersection_id=item.intersection_id,crop=crop,variable=v,technology=t,value=float(np.dot(a[rr,cc],f)),valid_cell_equivalents=float(f.sum())))
+                    key=(k,tuple(tr),a.shape)
+                    if key not in weight_cache:
+                        fb=fractions(basin)
+                        detail={item.intersection_id:fractions(item.geometry) for _,item in group.iterrows()}
+                        fp=np.sum(list(detail.values()),axis=0)
+                        bad=np.flatnonzero(np.abs(fp-fb)>1e-8)
+                        # Repeat exceptional vectorized intersections individually.
+                        for i in bad:
+                            fb[i]=shapely.intersection(cells[i],basin,grid_size=0).area/cellarea
+                            for _,item in group.iterrows():
+                                detail[item.intersection_id][i]=shapely.intersection(cells[i],item.geometry,grid_size=0).area/cellarea
+                        fp=np.sum(list(detail.values()),axis=0)
+                        # Only use a tiny fixed precision when independently
+                        # computed fractions close and basin support is unchanged.
+                        snapped=0
+                        for i in np.flatnonzero(np.abs(fp-fb)>1e-8):
+                            trial=shapely.intersection(cells[i],basin,grid_size=1e-10).area/cellarea
+                            trial_parts={item.intersection_id:shapely.intersection(cells[i],item.geometry,grid_size=1e-10).area/cellarea for _,item in group.iterrows()}
+                            if abs(sum(trial_parts.values())-trial)<=1e-8 and abs(trial-fb[i])<=1e-8:
+                                fb[i]=trial
+                                for ident,f in trial_parts.items():detail[ident][i]=f
+                                snapped+=1
+                        fp=np.sum(list(detail.values()),axis=0)
+                        geometry_audit.append(dict(basin=k,grid=list(tr),cells=len(cells),scalar_retries=len(bad),snapped=snapped,max_error=float(np.max(np.abs(fp-fb),initial=0))))
+                        (DEST/"cell_geometry_audit.json").write_text(json.dumps(geometry_audit,indent=2))
+                        weight_cache[key]=(fb,fp,detail)
+                    fb,fp,detail=weight_cache[key]
+                    valid=np.isfinite(a[rr,cc])
+                    for ident,f in detail.items():
+                        records.append(dict(basin=k,intersection_id=ident,crop=crop,variable=v,technology=t,value=float(np.dot(a[rr[valid],cc[valid]],f[valid])),valid_cell_equivalents=float(f[valid].sum())))
                     err=np.abs(fp-fb)
                     if np.any(err>1e-8):
                         bad=err>1e-8
