@@ -1,0 +1,33 @@
+name: Mekong maize cell audit
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - python/audit_mekong_maize.py
+      - .github/workflows/mekong-maize-audit.yml
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install geopandas shapely requests rasterio exactextract pandas numpy
+      - uses: actions/download-artifact@v4
+        with:
+          name: basin-country-food-overlay
+          run-id: 46640190149
+          github-token: ${{ github.token }}
+          path: results/food_typology
+      - run: python python/audit_basin_geometries.py
+      - run: python python/audit_mekong_maize.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mekong-maize-cell-audit
+          path: results/food_typology/mekong_maize_*
