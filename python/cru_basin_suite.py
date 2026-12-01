@@ -17,8 +17,11 @@ def sha(p):
 def main():
     p=argparse.ArgumentParser()
     p.add_argument('--variable',choices=['tmp','pre'],required=True)
-    v=p.parse_args().variable
-    out=Path('results/cru')/v
+    p.add_argument('--harmonized',action='store_true')
+    args=p.parse_args()
+    v=args.variable
+    start,end=(1980,2004) if args.harmonized else (1981,2005)
+    out=Path('results/harmonized/cru' if args.harmonized else 'results/cru')/v
     out.mkdir(parents=True,exist_ok=True)
     audit=Path('results/basin_geometry')
     records=json.loads((audit/'audit.json').read_text())['basins']
@@ -27,7 +30,7 @@ def main():
     rows={k:[] for k in IDS}
     manifest=[]
     with tempfile.TemporaryDirectory() as tmp:
-        for period in ['1981.1990','1991.2000','2001.2010']:
+        for period in (['1971.1980'] if args.harmonized else [])+['1981.1990','1991.2000','2001.2010']:
             name=f'cru_ts4.09.{period}.{v}.dat.nc.gz'
             url=f'{BASE}/{v}/{name}'
             gz=Path(tmp)/name
@@ -51,13 +54,14 @@ def main():
                         bn=axis+'_inferred_bounds'
                         ds[bn]=((axis,'bnds'),np.column_stack([coord.values-.25,coord.values+.25]))
                         ds[axis].attrs['bounds']=bn
-                a=a.sel(time=a.time.dt.year<=2005)
+                a=a.sel(time=(a.time.dt.year>=start)&(a.time.dt.year<=end))
                 for k,rec in records.items():
                     assert rec['status']=='passed_initial_qc'
                     path=audit/(k+'.geojson')
                     assert sha(path)==rec['polygon_sha256']
                     geom=gpd.read_file(path).geometry.iloc[0]
-                    w=weights_from_dataset(ds,v,a,geom) if k not in weights else weights[k]
+                    w=weights_from_dataset(ds,v,a,geom)
+                    if k in weights: xr.testing.assert_allclose(w,weights[k])
                     if k not in weights: weights[k]=w
                     g=a.sel(lat=w.lat,lon=w.lon).load()
                     area=w.cell_area*w.basin_fraction
@@ -73,7 +77,7 @@ def main():
     summary={}
     for k,items in rows.items():
         d=pd.DataFrame(items)
-        np.testing.assert_array_equal(d.year*12+d.month,np.arange(1981*12+1,2005*12+13))
+        np.testing.assert_array_equal(d.year*12+d.month,np.arange(start*12+1,end*12+13))
         d.to_csv(out/(k+'.csv'),index=False)
         valid=bool(d['mean'].notna().all())
         annual=d.groupby('year')['mean'].sum(min_count=12) if v=='pre' else (d['mean']*d.days).groupby(d.year).sum(min_count=12)/d.groupby('year').days.sum()
