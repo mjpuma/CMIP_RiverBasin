@@ -1,0 +1,37 @@
+# River Basin Food-System Typology (RBFST)
+Research protocol v0.1 — proposed, 2026-12-01. No empirical classifications yet.
+
+## Objective
+Characterize hydrological units by their food-system functions independently of climate hazards. CMIP5/6 and prospective CMIP7 are the first application, not inputs to type assignment. Distinguish physical production, realized flows and institutional access.
+
+## Accounting
+For basin b, commodity c, year t, in primary commodity equivalents:
+P + I_dom + I_int + S_open = U_food + U_feed + U_seed + U_other + L + E_dom + E_int + S_close.
+Processing transformations must be reconciled without double-counting. Domestic and international flows are defined for each basin-country intersection first, then aggregated across basin boundaries; cross-border flows internal to the basin cancel in basin accounts. Unobserved terms remain unknown, not zero. A production surplus is not proof of exports.
+
+## Functional dimensions
+- External provisioning: (E_dom + E_int)/P; report domestic and international components separately. Gross flows can exceed local production through re-exports; use origin-traced exports/P where available.
+- External dependence: origin-traced external supply / total utilization; gross imports/use only a proxy, potentially above one with transit or stock accumulation.
+- Domestic provisioning: basin-origin food supplied outside the basin within the same country / basin production; national production share is a separate proxy for national importance.
+- Local provisioning: basin-origin food consumed within basin / basin food consumption.
+- Strategic buffering: accessible stock / relevant daily utilization (days); separate physical storage from institutional release access, policy and logistics. National stocks-to-use is context only, not basin stocks.
+- Livelihood provisioning: agricultural employment share, agricultural income share and own-production consumption share; report independently.
+Structural modifiers: irrigated production share, crop concentration (HHI), production growth and cropland expansion, population, production scale, transport access. Do not mix with functional scores without explicit weighting.
+
+## First feasible layer
+Use crop production quantity, harvested area and irrigation technology from MapSPAM 2020 v2r2, population from a pinned 2020 gridded population release, national food balances and cereal stocks. Calculate crop-specific production per resident and share of national production; estimate potential calorie production using documented primary crop conversion factors, not edible food availability. A staple-only pilot (wheat, maize, rice, soybean) is explicitly not the entire food system. Keep feed, industrial uses, livestock and fisheries separate; Mekong fisheries are a known omission.
+For extensive raster totals allocate by fractional cell overlap under a uniform within-cell allocation assumption. Use geodesic/equal-area geometry; retain basin-country intersections and test closure. Do not reuse climate intensive-variable averaging for extensive totals.
+
+## Evidence and classification
+Reference period circa 2020, contemporary structural snapshot; not a reconstruction of food systems in 1980–2004. Historical CMIP evaluation is a separate exercise, future exposure conditional on contemporary structure. Later reconstruct historical typologies if data support them.
+Evidence tiers: A directly observed compatible spatial flows or inventory; B spatially modeled production/population or documented allocation; C national institutional context; U unknown. Record source version, year, units, spatial support, uncertainty, and allocation method. A missing flow or reserve estimate is never imputed by national averages without explicit scenario labeling.
+Initial output is a continuous multidimensional profile; derive archetypes only after testing identifiability, robustness to thresholds and scaling, and expanding beyond the purposive 12-basin sample. Do not cluster 12 cases and claim universal types. Preserve mixed and unknown classifications. Independent literature and empirical validation before naming archetypes.
+
+## Data sources
+- MapSPAM 2020 v2r2: https://cgiar-climate-data-hub.github.io/catalog/spam2020/ (production, area, yield, technology; modeled spatial allocations).
+- CROPGRIDS: https://doi.org/10.1038/s41597-024-03247-7 (independent product comparison, not independent ground truth).
+- FAOSTAT: https://www.fao.org/faostat/ (national production, trade, food balances; stock variation is not stock level).
+- FAO GIEWS CCBS: https://www.fao.org/giews/data-tools/en (national cereal closing stocks and utilization since 1980).
+Population, trade origin/destination, subnational reserve and livelihood sources remain to be selected.
+## Validation and application
+Prespecify indicator definitions before inspecting CMIP results. Assess geometry sensitivity, source disagreement, missingness and classification stability. Use crop-location-weighted seasonal climate hazards alongside whole-basin climate diagnostics. Climate hazard alone is not food loss or food insecurity. Compare matched modeling families descriptively, accounting for model dependence; CMIP7 availability is not a publication gate. Yenisei remains technical benchmark, excluded from typology inference.
