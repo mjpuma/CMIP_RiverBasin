@@ -47,6 +47,11 @@ def main():
     g.geometry=g.geometry.map(lambda geom:poly(make_valid(geom)))
     assert g.is_valid.all() and not g.is_empty.any(), "Invalid or empty country partition"
     g.to_file(DEST/"intersections.geojson",driver="GeoJSON")
+    # Use the serialized geometry representation verified in both targeted audits.
+    g=gpd.read_file(DEST/"intersections.geojson")
+    g.geometry=g.geometry.map(lambda geom:poly(make_valid(geom)))
+    assert g.is_valid.all() and not g.is_empty.any()
+    g["area_km2"]=g.geometry.map(area)
     g.drop(columns="geometry").to_csv(DEST/"intersections.csv",index=False)
     pd.DataFrame(audit).to_csv(DEST/"intersection_audit.csv",index=False)
     (DEST/"boundary_manifest.json").write_text(json.dumps(dict(url=URL,sha256=hashlib.sha256(r.content).hexdigest(),convention="Natural Earth de facto; overlapping claims assigned in deterministic ADM0_A3 order for pilot only; ISO crosswalk unresolved where ISO_A3=-99"),indent=2))
@@ -80,19 +85,21 @@ def main():
                     cellarea=abs(tr.a*tr.e)
                     def fractions(geom):
                         # Direct intersections, as in the successful independent audits.
-                        f=shapely.area(shapely.intersection(cells,geom))/cellarea
+                        f=shapely.area(shapely.intersection(cells,geom,grid_size=0))/cellarea
                         assert np.all((f>=-1e-9)&(f<=1+1e-9))
                         return np.clip(f,0,1)
                     fb=fractions(basin)
                     fp=np.zeros(len(cells))
+                    detail={}
                     for _,item in group.iterrows():
                         f=fractions(item.geometry)
                         fp+=f
+                        detail[item.intersection_id]=f
                         records.append(dict(basin=k,intersection_id=item.intersection_id,crop=crop,variable=v,technology=t,value=float(np.dot(a[rr,cc],f)),valid_cell_equivalents=float(f.sum())))
                     err=np.abs(fp-fb)
                     if np.any(err>1e-8):
                         bad=err>1e-8
-                        pd.DataFrame(dict(row=rr[bad]+int(w.row_off),col=cc[bad]+int(w.col_off),value=a[rr[bad],cc[bad]],basin_fraction=fb[bad],parts_fraction=fp[bad])).to_csv(DEST/f"closure_failure_{k}_{crop}_{v}_{t}.csv",index=False)
+                        pd.DataFrame(dict(row=rr[bad]+int(w.row_off),col=cc[bad]+int(w.col_off),value=a[rr[bad],cc[bad]],basin_fraction=fb[bad],parts_fraction=fp[bad],**{ident:f[bad] for ident,f in detail.items()})).to_csv(DEST/f"closure_failure_{k}_{crop}_{v}_{t}.csv",index=False)
                     assert np.allclose(fp,fb,rtol=0,atol=1e-8),(k,crop,v,t,float(np.max(err,initial=0)))
                     print("Cell closure passed",k,crop,v,t,float(np.max(err,initial=0)),flush=True)
     d=pd.DataFrame(records)
