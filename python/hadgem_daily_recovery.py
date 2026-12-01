@@ -29,6 +29,14 @@ def recover():
                 files=sorted(set(files)|set(map(Path,pp)))
     except Exception as e:
         print('December historical discovery:',repr(e),flush=True)
+    # Probe scenario continuation only; do not splice it into historical data silently.
+    try:
+        scenario=ESGFCatalog().search(project='CMIP5',model='HadGEM2-ES',experiment='rcp45',variable=v,time_frequency='day',file_start='2005-12-01',file_end='2005-12-30')
+        scenario.df=scenario.df.loc[scenario.df.ensemble=='r1i1p1'].copy()
+        b.save('december_scenario_catalog.json',json.loads(scenario.df.to_json(orient='records')))
+        print('December scenario candidates:',scenario.df.to_string(index=False),flush=True)
+    except Exception as e:
+        print('December scenario discovery:',repr(e),flush=True)
     parts=[]; provenance=[]; static=None
     for p in files:
         with xr.open_dataset(p) as ds:
@@ -37,6 +45,7 @@ def recover():
             assert ds[v].attrs['cell_methods']=='time: mean'
             bounds=[ds[a].attrs['bounds'] for a in ['lat','lon']]
             grid=ds[bounds].load()
+            grid.attrs={}  # file-specific tracking metadata is not grid geometry
             if static is None: static=grid
             else: xr.testing.assert_identical(static,grid)
             t=ds.time
