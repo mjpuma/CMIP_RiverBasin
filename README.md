@@ -6,7 +6,7 @@
 
 This research software extends the original MATLAB CMIP5 river-basin analysis, including the Yenisei application, into a modular Python workflow for extracting, aggregating and comparing climate simulations over hydrologically meaningful regions.
 
-**Status (1 December 2026):** Six CMIP5 and six CMIP6 models have passed basin extraction (HadGEM2-ES for 1981–2004). All 1980 coverage checks passed. The harmonized 1980–2004 archive is submitted; CESM1-CAM5 remains supplementary.
+**Status (1 December 2026):** Six CMIP5 and six CMIP6 models have passed basin extraction (HadGEM2-ES for 1981–2004). All 1980 coverage checks passed. The harmonized 1980–2004 archive is submitted for the finalized six-family ensemble.
 
 **Current manuscript priority:** [Focused ERL research plan](docs/ERL_RESEARCH_PLAN.md). Historical food-security-relevant basin evaluation; future projections and food-system modeling are outside the manuscript scope. This plan supersedes broader research objectives below, which describe potential software extensions.
 
@@ -23,9 +23,9 @@ The earlier benchmark baseline is January 1981–December 2005; the primary comp
 | Max Planck | MPI-ESM-LR (passed) | MPI-ESM1-2-LR (passed) |
 | Hadley | HadGEM2-ES (recovery) | UKESM1-0-LL (passed) |
 
-CESM1-CAM5 is an additional NCAR within-family sensitivity candidate, not an independent seventh family. Catalog discovery failed across four queried endpoints; absence from these results does not establish archive-wide absence. Model-family relationships are not exact one-to-one model equivalences.
+The ensemble is fixed at six modeling families per generation, with CCSM4 and CESM2 representing NCAR. Model-family relationships are not exact one-to-one model equivalences.
 
-CMIP5 uses r1i1p1 except CanESM2 (r2i1p1); CMIP6 uses r1i1p1f1 except UKESM1-0-LL (r1i1p1f2). CMIP6 atmospheric grids use gn except GFDL-ESM4 (provider-regridded gr1). No additional spatial interpolation is performed by the basin extractor. The primary target is six families per generation; including CESM1-CAM5 would yield 13 models, 338 basin-variable series and 101,400 monthly records including Yenisei.
+CMIP5 uses r1i1p1 except CanESM2 (r2i1p1); CMIP6 uses r1i1p1f1 except UKESM1-0-LL (r1i1p1f2). CMIP6 atmospheric grids use gn except GFDL-ESM4 (provider-regridded gr1). No additional spatial interpolation is performed by the basin extractor. The finalized ensemble comprises 12 models, 312 basin-variable series and 93,600 monthly records including Yenisei.
 
 CRU TS v4.09 tmp/pre supplies the 0.5-degree land observational reference. Native-calendar annual temperature means are day-weighted; precipitation totals sum monthly depths. Diagnostics include annual climatological bias, monthly climatology RMSE and annual interannual standard deviation. These are climatological evaluations, not paired forecast skill. Native-calendar precipitation comparisons may require calendar sensitivity analysis. See [observational validation](docs/OBSERVATIONAL_VALIDATION.md).
 
@@ -45,7 +45,7 @@ GitHub Actions downloads raw data temporarily and retains compact derived artifa
 
 The primary common period is now **1980–2004**, replacing 1981–2005 for the comparative analysis only. HadGEM2-ES historical daily records end in November 2005; both variables passed the 1981–2004 reconstruction, and the 1980 source files are available. All 22 monthly coverage checks for the other eleven models passed. No scenario splicing, infilling or family exclusion is used. The earlier benchmarks and archives remain unchanged.
 
-The [harmonized workflow](https://github.com/mjpuma/CMIP_RiverBasin/actions/workflows/harmonized-baseline.yml) runs 24 model-variable jobs and two CRU TS v4.09 jobs, including the 1971–1980 observational file. It requires 300 consecutive months per series, preserves native calendars, and consolidates only after every extraction succeeds. Target: 312 model-basin-variable series, 93,600 monthly records and 624 method-specific diagnostic rows, including the separate Yenisei benchmark. CESM1-CAM5 remains a supplementary candidate outside this primary archive. Outputs reside in results/harmonized; successful full-period execution is pending. Independent basin boundary verification and durable publication archiving remain open.
+The [harmonized workflow](https://github.com/mjpuma/CMIP_RiverBasin/actions/workflows/harmonized-baseline.yml) runs 24 model-variable jobs and two CRU TS v4.09 jobs, including the 1971–1980 observational file. It requires 300 consecutive months per series, preserves native calendars, and consolidates only after every extraction succeeds. Target: 312 model-basin-variable series, 93,600 monthly records and 624 method-specific diagnostic rows, including the separate Yenisei benchmark. Outputs reside in results/harmonized; successful full-period execution is pending. Independent basin boundary verification and durable publication archiving remain open.
 
 ## 1. Scientific objectives
 
