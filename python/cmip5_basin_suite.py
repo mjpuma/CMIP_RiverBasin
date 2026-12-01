@@ -12,7 +12,7 @@ def main():
     p.add_argument('--variable',choices=['tas','pr'],required=True)
     p.add_argument('--model',default='CanESM2')
     p.add_argument('--member',default='r2i1p1')
-    p.add_argument('--project',choices=['CMIP5','CMIP6'],default='CMIP5')
+    p.add_argument('--project',choices=['CMIP5','CMIP6','CMIP7'],default='CMIP5')
     p.add_argument('--end-year',type=int,default=2005,choices=[2004,2005])
     p.add_argument('--start-year',type=int,default=1981,choices=[1980,1981])
     args=p.parse_args()
