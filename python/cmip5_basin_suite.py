@@ -7,19 +7,23 @@ import yenisei_benchmark as benchmark
 from audit_basin_geometries import SPECS
 
 def main():
-    global OUT,PROJECT,END_YEAR,VARIABLE,MODEL,MEMBER
+    global OUT,PROJECT,START_YEAR,END_YEAR,VARIABLE,MODEL,MEMBER
     p=argparse.ArgumentParser()
     p.add_argument('--variable',choices=['tas','pr'],required=True)
     p.add_argument('--model',default='CanESM2')
     p.add_argument('--member',default='r2i1p1')
     p.add_argument('--project',choices=['CMIP5','CMIP6'],default='CMIP5')
     p.add_argument('--end-year',type=int,default=2005,choices=[2004,2005])
+    p.add_argument('--start-year',type=int,default=1981,choices=[1980,1981])
     args=p.parse_args()
     VARIABLE,MODEL,MEMBER=args.variable,args.model,args.member
     PROJECT=args.project
+    START_YEAR=args.start_year
     END_YEAR=args.end_year
     root=Path('results/cmip5_suite')/VARIABLE if MODEL=='CanESM2' else Path('results/cmip5_ensemble')/MODEL/VARIABLE
     if PROJECT=='CMIP6': root=Path('results/cmip6_ensemble')/MODEL/VARIABLE
+    if START_YEAR==1980: root=Path('results/harmonized')/PROJECT/MODEL/VARIABLE
+    benchmark.START_YEAR=START_YEAR
     root.mkdir(parents=True,exist_ok=True)
     benchmark.MODEL=MODEL
     benchmark.MEMBER=MEMBER
@@ -53,9 +57,9 @@ def save(name,obj):
 def run_basin(key,polygon,area,files):
     for method in ['fractional','center']:
         dest=OUT/f'{method}.nc'
-        subprocess.run([sys.executable,'python/riverbasin.py',*map(str,files),'--variable',VARIABLE,'--shapefile',str(polygon),'--weighting',method,'--start-year','1981','--end-year',str(END_YEAR),'--conversion',('kelvin-to-celsius' if VARIABLE=='tas' else 'flux-to-monthly'),'--output',str(dest)],check=True)
+        subprocess.run([sys.executable,'python/riverbasin.py',*map(str,files),'--variable',VARIABLE,'--shapefile',str(polygon),'--weighting',method,'--start-year',str(START_YEAR),'--end-year',str(END_YEAR),'--conversion',('kelvin-to-celsius' if VARIABLE=='tas' else 'flux-to-monthly'),'--output',str(dest)],check=True)
     with xr.open_dataset(OUT/'fractional.nc') as f, xr.open_dataset(OUT/'center.nc') as c:
-        expected=np.arange(1981*12+1,END_YEAR*12+13)
+        expected=np.arange(START_YEAR*12+1,END_YEAR*12+13)
         for ds in (f,c):
             np.testing.assert_array_equal(ds.time.dt.year.values*12+ds.time.dt.month.values,expected)
         closure=float((f.cell_area*f.basin_fraction).sum())/(area*1e6)
@@ -67,7 +71,7 @@ def run_basin(key,polygon,area,files):
         a,b=xr.align(f.clim_var_ave,c.clim_var_ave,join='exact')
         if not np.isfinite(a.values).all() or not np.isfinite(b.values).all():
             raise ValueError('Missing basin means')
-        summary={'project':PROJECT,'end_year':END_YEAR,'months':len(expected),'area_closure':closure,'minimum_coverage':coverage,'fractional_mean_c':float(a.mean()),'center_mean_c':float(b.mean()),'mean_difference_c':float((a-b).mean()),'rmse_difference_c':float(np.sqrt(((a-b)**2).mean())),'monthly_climatology_c':a.groupby('time.month').mean().values.tolist()}
+        summary={'project':PROJECT,'start_year':START_YEAR,'end_year':END_YEAR,'months':len(expected),'area_closure':closure,'minimum_coverage':coverage,'fractional_mean_c':float(a.mean()),'center_mean_c':float(b.mean()),'mean_difference_c':float((a-b).mean()),'rmse_difference_c':float(np.sqrt(((a-b)**2).mean())),'monthly_climatology_c':a.groupby('time.month').mean().values.tolist()}
         if VARIABLE=='pr':
             if coverage < 1-1e-10:
                 raise ValueError('Complete basin coverage required for precipitation volume')
@@ -78,7 +82,7 @@ def run_basin(key,polygon,area,files):
             summary={k[:-2]+'_mm' if k.endswith('_c') else k:v for k,v in summary.items()}
             summary.update(variable='pr',mean_annual_total_mm=float(a.groupby('time.year').sum().mean()),mean_annual_volume_m3=float(volume.groupby('time.year').sum().mean()),monthly_volume_climatology_m3=volume.groupby('time.month').mean().values.tolist())
             volume.rename('precipitation_volume_m3').assign_attrs(units='m3').to_netcdf(OUT/'volume.nc')
-        if PROJECT=='CMIP5' and key=='yenisei' and MODEL=='CanESM2' and MEMBER=='r2i1p1' and END_YEAR==2005:
+        if PROJECT=='CMIP5' and key=='yenisei' and MODEL=='CanESM2' and MEMBER=='r2i1p1' and START_YEAR==1981 and END_YEAR==2005:
             reference=json.loads(Path(f'benchmarks/yenisei_cmip5_{VARIABLE}.json').read_text())['summary']
             for metric,value in reference.items():
                 if isinstance(value,str):
