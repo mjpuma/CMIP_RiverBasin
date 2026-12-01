@@ -48,3 +48,9 @@ Use CanESM5 historical Amon tas and pr, same member and grid for both variables 
 5. Multi-basin and CMIP6 execution with archived outputs.
 
 Status: CMIP5 Yenisei tas/pr numerical benchmarks passed. Observational acquisition, multi-basin execution and CMIP6 execution pending.
+
+## Harmonized historical baseline (1 December 2026)
+
+The primary common period is now **1980–2004**, replacing 1981–2005 for the comparative analysis only. HadGEM2-ES historical daily records end in November 2005; both variables passed the 1981–2004 reconstruction, and the 1980 source files are available. All 22 monthly coverage checks for the other eleven models passed. No scenario splicing, infilling or family exclusion is used. The earlier benchmarks and archives remain unchanged.
+
+The [harmonized workflow](https://github.com/mjpuma/CMIP_RiverBasin/actions/workflows/harmonized-baseline.yml) runs 24 model-variable jobs and two CRU TS v4.09 jobs, including the 1971–1980 observational file. It requires 300 consecutive months per series, preserves native calendars, and consolidates only after every extraction succeeds. Target: 312 model-basin-variable series, 93,600 monthly records and 624 method-specific diagnostic rows, including the separate Yenisei benchmark. CESM1-CAM5 remains a supplementary candidate outside this primary archive. Outputs reside in results/harmonized; successful full-period execution is pending. Independent basin boundary verification and durable publication archiving remain open.
