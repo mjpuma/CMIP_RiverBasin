@@ -6,13 +6,13 @@
 
 This research software extends the original MATLAB CMIP5 river-basin analysis, including the Yenisei application, into a modular Python workflow for extracting, aggregating and comparing climate simulations over hydrologically meaningful regions.
 
-**Status (1 December 2026):** Five CMIP5 and six CMIP6 models have passed temperature and precipitation processing across 13 basins (85,800 monthly records). The six-model CMIP6 archive has been consolidated against CRU TS. HadGEM2-ES recovery and CESM1-CAM5 discovery remain open; cross-generation inference is pending.
+**Status (1 December 2026):** Six CMIP5 and six CMIP6 models have passed basin extraction (HadGEM2-ES for 1981–2004). All 1980 coverage checks passed. The harmonized 1980–2004 archive is submitted; CESM1-CAM5 remains supplementary.
 
 **Current manuscript priority:** [Focused ERL research plan](docs/ERL_RESEARCH_PLAN.md). Historical food-security-relevant basin evaluation; future projections and food-system modeling are outside the manuscript scope. This plan supersedes broader research objectives below, which describe potential software extensions.
 
 ## Current historical ensemble and reproducibility
 
-The common baseline is January 1981–December 2005. The prespecified basin sample comprises Mississippi, Colorado (southwestern North America), Paraná–La Plata, Amazon, Danube, Nile, Zambezi, Mekong, Yellow River, Ganges–Brahmaputra–Meghna, Indus and Murray–Darling; Yenisei is a separate legacy benchmark. GRDC geometry checks passed for all 13, but independent outlet and boundary verification remains provisional. See [basin inventory](docs/BASIN_INVENTORY.md).
+The earlier benchmark baseline is January 1981–December 2005; the primary comparative baseline is now January 1980–December 2004. The prespecified basin sample comprises Mississippi, Colorado (southwestern North America), Paraná–La Plata, Amazon, Danube, Nile, Zambezi, Mekong, Yellow River, Ganges–Brahmaputra–Meghna, Indus and Murray–Darling; Yenisei is a separate legacy benchmark. GRDC geometry checks passed for all 13, but independent outlet and boundary verification remains provisional. See [basin inventory](docs/BASIN_INVENTORY.md).
 
 | Family | CMIP5 model | CMIP6 model |
 |---|---|---|
@@ -39,6 +39,13 @@ CRU TS v4.09 tmp/pre supplies the 0.5-degree land observational reference. Nativ
 - CMIP5 consolidation, permanent derived-output archiving, independent geometry verification and cross-generation scientific analysis remain open.
 
 GitHub Actions downloads raw data temporarily and retains compact derived artifacts and provenance; workflow artifacts may expire and are not a permanent archive. Published results require pinned source versions, checksums, software environment and durable derived outputs.
+
+
+## Harmonized historical baseline (1 December 2026)
+
+The primary common period is now **1980–2004**, replacing 1981–2005 for the comparative analysis only. HadGEM2-ES historical daily records end in November 2005; both variables passed the 1981–2004 reconstruction, and the 1980 source files are available. All 22 monthly coverage checks for the other eleven models passed. No scenario splicing, infilling or family exclusion is used. The earlier benchmarks and archives remain unchanged.
+
+The [harmonized workflow](https://github.com/mjpuma/CMIP_RiverBasin/actions/workflows/harmonized-baseline.yml) runs 24 model-variable jobs and two CRU TS v4.09 jobs, including the 1971–1980 observational file. It requires 300 consecutive months per series, preserves native calendars, and consolidates only after every extraction succeeds. Target: 312 model-basin-variable series, 93,600 monthly records and 624 method-specific diagnostic rows, including the separate Yenisei benchmark. CESM1-CAM5 remains a supplementary candidate outside this primary archive. Outputs reside in results/harmonized; successful full-period execution is pending. Independent basin boundary verification and durable publication archiving remain open.
 
 ## 1. Scientific objectives
 
