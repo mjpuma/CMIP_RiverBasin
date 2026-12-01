@@ -1,5 +1,5 @@
 # River Basin Food-System Typology (RBFST)
-Research protocol v0.1 — proposed, 2026-12-01. No empirical classifications yet.
+Research protocol v0.2 — proposed, 2026-12-01. No empirical classifications yet.
 
 ## Objective
 Characterize hydrological units by their food-system functions independently of climate hazards. CMIP5/6 and prospective CMIP7 are the first application, not inputs to type assignment. Distinguish physical production, realized flows and institutional access.
@@ -35,3 +35,22 @@ Initial output is a continuous multidimensional profile; derive archetypes only 
 Population, trade origin/destination, subnational reserve and livelihood sources remain to be selected.
 ## Validation and application
 Prespecify indicator definitions before inspecting CMIP results. Assess geometry sensitivity, source disagreement, missingness and classification stability. Use crop-location-weighted seasonal climate hazards alongside whole-basin climate diagnostics. Climate hazard alone is not food loss or food insecurity. Compare matched modeling families descriptively, accounting for model dependence; CMIP7 availability is not a publication gate. Yenisei remains technical benchmark, excluded from typology inference.
+
+
+## v0.2 refinement (takes precedence over earlier functional grouping)
+Separate A: provisioning function (local, domestic external, international external, external dependence), B: buffering (inventory, network, biophysical, institutional/economic), C: structural modifiers (specialization, irrigation, livelihood dependence, expansion). Preserve separate inbound and outbound gross origin-traced flows by commodity. Do not infer gross flows from net balance.
+Define potential self-provisioning ratio Q=P/D, where D is matched primary commodity demand including specified uses. Q>1 indicates potential surplus, not observed exports. Undefined for D=0. Report uncertainty intervals; classify potential surplus or deficit only if the interval excludes 1, otherwise indeterminate. Realized roles require evidence of flows. Separate basin-country intersections from whole basins.
+Inventory buffering: accessible stocks / daily utilization, days. Network buffering: feasible replacement supply after specified disruption / lost supply, bounded 0–1; constrain supplier capacity, logistics, competing demand and policy. Biophysical redundancy: (feasible additional annual production)/annual demand, with yield-gap closure, sustainable water and land constraints and explicit mobilization horizon; avoid double counting expansion and intensification. Exclude conversion of protected/high conservation-value ecosystems under sustainability scenario. Institutional/economic access is a separate modifier, not an additive calorie stock. Distinguish buffering available to basin from buffering supplied to other regions. No sum of these metrics without a dynamic allocation model.
+Topology extension: directed commodity-specific flow matrix F_ij from origin to destination, with external nodes for non-basin territory, and stocks linked to actual release jurisdictions. Observed flows and optimized feasible flows are distinct layers. National imports/exports are constraints, not observations of basin flows. Counterfactual network replacement is a scenario, not measured resilience.
+Pilot 12 basins, Yenisei engineering control only; global nonoverlapping basin population for subsequent validation, with scale sensitivity and coastal/non-basin residual accounting. No empirical labels assigned yet.
+
+## Literature and novelty audit (preliminary, not systematic)
+- Fader et al. 2016, https://doi.org/10.1088/1748-9326/11/5/055008 : national standby biophysical redundancy from land, water and yield gaps; extend to basins.
+- Seekell et al. 2017, https://pmc.ncbi.nlm.nih.gov/articles/PMC7430509/ : national resilience, biophysical capacity and diversity.
+- Kinnunen et al. 2020, https://doi.org/10.1038/s43016-020-0060-7 : optimized foodsheds, not observed flows; adapt allocation to fixed hydrological units.
+- Kummu et al. 2020, https://doi.org/10.1016/j.gfs.2020.100360 : national diversity and trade dependence.
+- Fridman et al. 2021, https://doi.org/10.1016/j.gloenvcha.2021.102276 : functional agricultural regions and interregional sustainability, closest typology comparator.
+- Marshall et al. 2021, https://doi.org/10.3389/fsufs.2021.746512 : national structural transition typology.
+- Munia et al. 2018, https://doi.org/10.5194/hess-22-2795-2018 : transboundary subbasin dependency regimes, water rather than food.
+- Porkka et al. 2016, https://doi.org/10.1088/1748-9326/11/1/015001 : food production units and water-constrained potential self-sufficiency; directly relevant spatial precedent.
+Searches on 2026-12-01: river basin food system typology food self sufficiency trade reserves biophysical redundancy Kummu Fader functional regions foodsheds; river basins food production consumption self sufficiency classification typology basin scale food trade virtual water global river basins. No exact integrated framework identified in returned results; no priority claim warranted. Next review citation chains, food production unit boundaries, subnational trade and reserves studies.
