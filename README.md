@@ -6,9 +6,39 @@
 
 This research software extends the original MATLAB CMIP5 river-basin analysis, including the Yenisei application, into a modular Python workflow for extracting, aggregating and comparing climate simulations over hydrologically meaningful regions.
 
-**Status (30 November 2026):** CanESM2 temperature and precipitation, 13-basin geometry audit, CRU TS extraction and historical comparison passed. Five additional CMIP5 models submitted; CMIP6/7 comparisons remain pending.
+**Status (1 December 2026):** Five CMIP5 and six CMIP6 models have passed temperature and precipitation processing across 13 basins (85,800 monthly records). The six-model CMIP6 archive has been consolidated against CRU TS. HadGEM2-ES recovery and CESM1-CAM5 discovery remain open; cross-generation inference is pending.
 
 **Current manuscript priority:** [Focused ERL research plan](docs/ERL_RESEARCH_PLAN.md). Historical food-security-relevant basin evaluation; future projections and food-system modeling are outside the manuscript scope. This plan supersedes broader research objectives below, which describe potential software extensions.
+
+## Current historical ensemble and reproducibility
+
+The common baseline is January 1981–December 2005. The prespecified basin sample comprises Mississippi, Colorado (southwestern North America), Paraná–La Plata, Amazon, Danube, Nile, Zambezi, Mekong, Yellow River, Ganges–Brahmaputra–Meghna, Indus and Murray–Darling; Yenisei is a separate legacy benchmark. GRDC geometry checks passed for all 13, but independent outlet and boundary verification remains provisional. See [basin inventory](docs/BASIN_INVENTORY.md).
+
+| Family | CMIP5 model | CMIP6 model |
+|---|---|---|
+| Canadian | CanESM2 (passed) | CanESM5 (passed) |
+| NCAR | CCSM4 (passed) | CESM2 (passed) |
+| GFDL | GFDL-ESM2M (passed) | GFDL-ESM4 (passed, gr1) |
+| MIROC | MIROC5 (passed) | MIROC6 (passed) |
+| Max Planck | MPI-ESM-LR (passed) | MPI-ESM1-2-LR (passed) |
+| Hadley | HadGEM2-ES (recovery) | UKESM1-0-LL (passed) |
+
+CESM1-CAM5 is an additional NCAR within-family sensitivity candidate, not an independent seventh family. Catalog discovery failed across four queried endpoints; absence from these results does not establish archive-wide absence. Model-family relationships are not exact one-to-one model equivalences.
+
+CMIP5 uses r1i1p1 except CanESM2 (r2i1p1); CMIP6 uses r1i1p1f1 except UKESM1-0-LL (r1i1p1f2). CMIP6 atmospheric grids use gn except GFDL-ESM4 (provider-regridded gr1). No additional spatial interpolation is performed by the basin extractor. The primary target is six families per generation; including CESM1-CAM5 would yield 13 models, 338 basin-variable series and 101,400 monthly records including Yenisei.
+
+CRU TS v4.09 tmp/pre supplies the 0.5-degree land observational reference. Native-calendar annual temperature means are day-weighted; precipitation totals sum monthly depths. Diagnostics include annual climatological bias, monthly climatology RMSE and annual interannual standard deviation. These are climatological evaluations, not paired forecast skill. Native-calendar precipitation comparisons may require calendar sensitivity analysis. See [observational validation](docs/OBSERVATIONAL_VALIDATION.md).
+
+### Verified executions and open gates
+
+- [CMIP5 five-model ensemble](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46499058948), plus CanESM2 reference suite.
+- [CMIP6 CanESM5 pilot](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46449286115), [initial expansion](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46500683252) and [GFDL/Hadley recovery](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46518637694).
+- [CRU TS extraction](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46363435648).
+- [CMIP6 consolidation](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46573920086): 156 series, 46,800 months and 312 method-specific metric rows.
+- [HadGEM2-ES daily recovery](https://github.com/mjpuma/CMIP_RiverBasin/actions/workflows/hadgem-daily-recovery.yml): daily tas/pr retrieval verified on a 145 × 192 grid, 360-day calendar. Monthly reconstruction retains mean flux before conversion. Full 9,000-day completeness is required. The initial run failed on file-specific global attributes and December 2005 historical retrieval. A correction and scenario discovery probe are submitted; no scenario splice has been approved or performed.
+- CMIP5 consolidation, permanent derived-output archiving, independent geometry verification and cross-generation scientific analysis remain open.
+
+GitHub Actions downloads raw data temporarily and retains compact derived artifacts and provenance; workflow artifacts may expire and are not a permanent archive. Published results require pinned source versions, checksums, software environment and durable derived outputs.
 
 ## 1. Scientific objectives
 
@@ -18,13 +48,13 @@ This research software extends the original MATLAB CMIP5 river-basin analysis, i
 - Compare projected hydroclimatic changes, uncertainty and robustness across CMIP generations.
 - Extend the framework to agricultural water availability and food-system climate risks.
 
-Historical evaluation, ensemble analysis and cross-generation comparison are research objectives, not yet complete software features.
+Historical basin extraction, CRU TS comparison and CMIP6 consolidation are implemented and tested. Final cross-generation inference and future projection analysis remain research objectives.
 
 ## 2. Data sources and selection
 
 | Source | Role | Current support |
 |---|---|---|
-| CMIP5 | Legacy climate simulations | MATLAB archive; manually supplied monthly NetCDF |
+| CMIP5 | Legacy climate simulations | ESGF historical monthly extraction and manual NetCDF; daily recovery experimental |
 | CMIP6 | Historical and scenario simulations | Catalog and manual NetCDF interfaces |
 | CMIP7 | Next-generation climate simulations | Catalog interface; live discovery not yet successful |
 | CRU TS | Land temperature and precipitation | MATLAB and Python extraction |
@@ -102,7 +132,7 @@ Missing data are excluded from the numerator and denominator of the mean, not tr
 
 $$R_A=\frac{\sum_i w_i}{A(B)}.$$
 
-Area closure near unity is expected for complete nonoverlapping grid coverage; deviations require investigation. The current code does not automatically enforce area closure or a coverage threshold. For future benchmarks report coverage distributions and test sensitivity to prespecified thresholds (e.g. 95% and 99%); these are proposed QC criteria, not active defaults.
+Area closure near unity is expected for complete nonoverlapping grid coverage; deviations require investigation. The generic extraction CLI reports coverage; the audited basin suite enforces area closure between 0.98 and 1.02 and minimum valid-area coverage of 95%. Precipitation volume requires complete coverage and a conservation check.
 
 ## 5. Temporal diagnostics and projected change
 
@@ -116,7 +146,7 @@ Outputs contain period1, period2 and difference maps. It does not presently impl
 
 For state variables, aggregate monthly means with native-calendar day weights; for accumulated precipitation sum the monthly totals over complete periods. For monthly mean fluxes, integrate over the appropriate elapsed seconds. Define cross-year seasons explicitly and reject incomplete periods. For basin-scale period changes use the same spatial mask and temporal completeness policy in each period. Absolute changes are the primary metric; percentage changes require a meaningful nonzero reference and explicit denominator thresholds. Daily extremes require daily data and are not inferable from monthly averages.
 
-## 6. Cross-generation research design (planned)
+## 6. Cross-generation research design
 
 The comparison unit is a model, not an individual realization. Aggregate members within models before assigning equal model weight, or report an explicitly justified alternative. Shared model genealogy can reduce effective ensemble independence; document model families and perform sensitivity analysis.
 
@@ -182,11 +212,11 @@ Global attributes record weighting method, source variable and source file names
 | Synthetic coordinate alignment, leap-month conversion, missing-value means, fractional overlap and catalog facet tests | Passed in GitHub Actions |
 | Live CMIP7 catalog discovery | First query unsuccessful (NoSearchResults) |
 | Verified watershed polygon and independent area closure | CMIP5 Yenisei: closure 1.0000000000088471 |
-| Real model dataset ingestion and calendar/unit verification | CMIP5 temperature passed; precipitation pending |
+| Real model dataset ingestion and calendar/unit verification | Five CMIP5 and six CMIP6 models passed both variables |
 | MATLAB–Python numerical comparison | Pending |
-| Cross-generation analysis and observational benchmarking | Pending |
+| Cross-generation analysis and observational benchmarking | CRU extraction and six-model CMIP6 consolidation passed; final comparison pending |
 
-The Yenisei benchmark uses historical monthly tas, 1981–2010 (360 records if complete), one model/member/grid/version per generation initially, and both center-based and fractional methods. Check source metadata, units, area closure, valid coverage, monthly means, seasonal climatology and independent numerical reproduction. Compare differences attributable to corrected coordinate alignment or weighting separately from implementation errors.
+The verified Yenisei CMIP5 benchmark uses CanESM2 r2i1p1 historical tas and pr, 1981–2005 (300 records per variable), and both center-based and fractional methods. Check source metadata, units, area closure, valid coverage, monthly means, seasonal climatology and independent numerical reproduction. Compare differences attributable to corrected coordinate alignment or weighting separately from implementation errors.
 
 Legacy MATLAB code requires external datasets, Mapping Toolbox and dependencies including coswt. It has received static bug fixes but has not been fully runtime-validated. The Python port does not yet reproduce all legacy elevation analyses, correlation statistics, ensemble plots, map overlays or observational comparisons.
 
