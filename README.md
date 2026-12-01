@@ -8,7 +8,7 @@
 
 This research software extends the original MATLAB CMIP5 river-basin analysis, including the Yenisei application, into a modular Python workflow for extracting, aggregating and comparing climate simulations over hydrologically meaningful regions.
 
-**Status (1 December 2026):** Six CMIP5 and six CMIP6 models have passed basin extraction (HadGEM2-ES for 1981–2004). All 1980 coverage checks passed. The harmonized 1980–2004 archive is submitted for the finalized six-family ensemble.
+**Status (1 December 2026):** Historical temperature and precipitation extraction has succeeded across CMIP5, CMIP6 and CMIP7. The harmonized 1980–2004 baseline passed for six CMIP5 and six CMIP6 models; CMIP7 matched-family pilots passed for CanESM6-0-MR and UKESM1-3-LL. CMIP7 coverage is preliminary, not a balanced six-family ensemble. Agricultural raster validation is ongoing.
 
 **Current manuscript priority:** [Focused ERL research plan](docs/ERL_RESEARCH_PLAN.md). Historical food-security-relevant basin evaluation; future projections and food-system modeling are outside the manuscript scope. This plan supersedes broader research objectives below, which describe potential software extensions.
 
@@ -16,16 +16,16 @@ This research software extends the original MATLAB CMIP5 river-basin analysis, i
 
 The earlier benchmark baseline is January 1981–December 2005; the primary comparative baseline is now January 1980–December 2004. The prespecified basin sample comprises Mississippi, Colorado (southwestern North America), Paraná–La Plata, Amazon, Danube, Nile, Zambezi, Mekong, Yellow River, Ganges–Brahmaputra–Meghna, Indus and Murray–Darling; Yenisei is a separate legacy benchmark. GRDC geometry checks passed for all 13, but independent outlet and boundary verification remains provisional. See [basin inventory](docs/BASIN_INVENTORY.md).
 
-| Family | CMIP5 model | CMIP6 model |
-|---|---|---|
-| Canadian | CanESM2 (passed) | CanESM5 (passed) |
-| NCAR | CCSM4 (passed) | CESM2 (passed) |
-| GFDL | GFDL-ESM2M (passed) | GFDL-ESM4 (passed, gr1) |
-| MIROC | MIROC5 (passed) | MIROC6 (passed) |
-| Max Planck | MPI-ESM-LR (passed) | MPI-ESM1-2-LR (passed) |
-| Hadley | HadGEM2-ES (recovery) | UKESM1-0-LL (passed) |
+| Family | CMIP5 model | CMIP6 model | CMIP7 pilot |
+|---|---|---|---|
+| Canadian | CanESM2 (passed) | CanESM5 (passed) | CanESM6-0-MR (passed) |
+| NCAR | CCSM4 (passed) | CESM2 (passed) | Not yet evaluated |
+| GFDL | GFDL-ESM2M (passed) | GFDL-ESM4 (passed, gr1) | Not yet evaluated |
+| MIROC | MIROC5 (passed) | MIROC6 (passed) | Not yet evaluated |
+| Max Planck | MPI-ESM-LR (passed) | MPI-ESM1-2-LR (passed) | Not yet evaluated |
+| Hadley | HadGEM2-ES (passed) | UKESM1-0-LL (passed) | UKESM1-3-LL (passed) |
 
-The ensemble is fixed at six modeling families per generation, with CCSM4 and CESM2 representing NCAR. Model-family relationships are not exact one-to-one model equivalences.
+The core CMIP5 and CMIP6 ensembles are fixed at six modeling families each, with CCSM4 and CESM2 representing NCAR. Model-family relationships are not exact one-to-one model equivalences.
 
 CMIP5 uses r1i1p1 except CanESM2 (r2i1p1); CMIP6 uses r1i1p1f1 except UKESM1-0-LL (r1i1p1f2). CMIP6 atmospheric grids use gn except GFDL-ESM4 (provider-regridded gr1). No additional spatial interpolation is performed by the basin extractor. The finalized ensemble comprises 12 models, 312 basin-variable series and 93,600 monthly records including Yenisei.
 
@@ -37,17 +37,23 @@ CRU TS v4.09 tmp/pre supplies the 0.5-degree land observational reference. Nativ
 - [CMIP6 CanESM5 pilot](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46449286115), [initial expansion](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46500683252) and [GFDL/Hadley recovery](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46518637694).
 - [CRU TS extraction](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46363435648).
 - [CMIP6 consolidation](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46573920086): 156 series, 46,800 months and 312 method-specific metric rows.
-- [HadGEM2-ES daily recovery](https://github.com/mjpuma/CMIP_RiverBasin/actions/workflows/hadgem-daily-recovery.yml): daily tas/pr retrieval verified on a 145 × 192 grid, 360-day calendar. Monthly reconstruction retains mean flux before conversion. Full 9,000-day completeness is required. The initial run failed on file-specific global attributes and December 2005 historical retrieval. A correction and scenario discovery probe are submitted; no scenario splice has been approved or performed.
-- CMIP5 consolidation, permanent derived-output archiving, independent geometry verification and cross-generation scientific analysis remain open.
+- [HadGEM2-ES daily recovery](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46584744927): successful historical-only monthly reconstruction on the native 360-day calendar for 1980–2004; no scenario splice.
+- [Harmonized baseline](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46584778977): successful.
+- [CMIP7 matched-family pilot](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46589261095): both model jobs successful.
+- Permanent derived-output archiving, independent geometry verification and cross-generation scientific analysis remain open.
 
 GitHub Actions downloads raw data temporarily and retains compact derived artifacts and provenance; workflow artifacts may expire and are not a permanent archive. Published results require pinned source versions, checksums, software environment and durable derived outputs.
 
 
 ## Harmonized historical baseline (1 December 2026)
 
-The primary common period is now **1980–2004**, replacing 1981–2005 for the comparative analysis only. HadGEM2-ES historical daily records end in November 2005; both variables passed the 1981–2004 reconstruction, and the 1980 source files are available. All 22 monthly coverage checks for the other eleven models passed. No scenario splicing, infilling or family exclusion is used. The earlier benchmarks and archives remain unchanged.
+The primary common period is now **1980–2004**, replacing 1981–2005 for the comparative analysis only. HadGEM2-ES historical daily records end in November 2005; both variables passed the 1980–2004 reconstruction. All 22 monthly coverage checks for the other eleven models passed. No scenario splicing, infilling or family exclusion is used. The earlier benchmarks and archives remain unchanged.
 
-The [harmonized workflow](https://github.com/mjpuma/CMIP_RiverBasin/actions/workflows/harmonized-baseline.yml) runs 24 model-variable jobs and two CRU TS v4.09 jobs, including the 1971–1980 observational file. It requires 300 consecutive months per series, preserves native calendars, and consolidates only after every extraction succeeds. Target: 312 model-basin-variable series, 93,600 monthly records and 624 method-specific diagnostic rows, including the separate Yenisei benchmark. Outputs reside in results/harmonized; successful full-period execution is pending. Independent basin boundary verification and durable publication archiving remain open.
+The [harmonized workflow](https://github.com/mjpuma/CMIP_RiverBasin/actions/workflows/harmonized-baseline.yml) runs 24 model-variable jobs and two CRU TS v4.09 jobs, including the 1971–1980 observational file. It requires 300 consecutive months per series, preserves native calendars, and consolidates only after every extraction succeeds. Target: 312 model-basin-variable series, 93,600 monthly records and 624 method-specific diagnostic rows, including the separate Yenisei benchmark. Outputs reside in results/harmonized; full-period workflow execution succeeded. Independent basin boundary verification and durable publication archiving remain open.
+
+## Agricultural characterization status
+
+MapSPAM 2020 v2r2 provides wheat, maize, rice and soybean production, harvested area and irrigated production. Earlier pilot totals were invalidated by raster fill-value contamination. Explicit masking and nonnegative checks are implemented; the corrected country overlay is pending validation. Report yields as production divided by harvested area (t/ha) and irrigation dependence as irrigated production divided by total production, not irrigated area share. Missing coverage is not evidence of zero production. No empirical typology classification is claimed yet.
 
 ## 1. Scientific objectives
 
@@ -65,7 +71,7 @@ Historical basin extraction, CRU TS comparison and CMIP6 consolidation are imple
 |---|---|---|
 | CMIP5 | Legacy climate simulations | ESGF historical monthly extraction and manual NetCDF; daily recovery experimental |
 | CMIP6 | Historical and scenario simulations | Catalog and manual NetCDF interfaces |
-| CMIP7 | Next-generation climate simulations | Catalog interface; live discovery not yet successful |
+| CMIP7 | Next-generation climate simulations | Successful historical matched-family pilot |
 | CRU TS | Land temperature and precipitation | MATLAB and Python extraction |
 | CMAP / GPCP | Gridded precipitation | MATLAB and Python extraction |
 | GRDC / HydroBASINS | Watershed polygons | User-supplied vector data |
