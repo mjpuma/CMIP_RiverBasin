@@ -7,7 +7,6 @@ import numpy as np
 import requests,rasterio
 from shapely import make_valid
 from shapely.ops import unary_union
-from exactextract import exact_extract
 from food_production import BASE,CROPS,DEST
 from audit_basin_geometries import IDS,OUT
 URL="https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.1/geojson/ne_10m_admin_0_countries.geojson"
@@ -51,7 +50,6 @@ def main():
     p.unlink()
     print(g.drop(columns="geometry").to_string(index=False),flush=True)
     records=[]
-    from exactextract.raster import NumPyRasterSource
     from rasterio.windows import from_bounds,Window,bounds
     for v,t in [("production","all"),("harvested_area","all"),("production","irrigated")]:
         with rasterio.open(BASE+f"spam2020-{v}-{t}.tif") as src:
@@ -65,10 +63,31 @@ def main():
                     a=np.asarray(a.filled(np.nan),dtype=np.float64)
                     a[(~np.isfinite(a)) | (a < -1e30)]=np.nan
                     assert np.all(a[np.isfinite(a)]>=0)
-                    rs=NumPyRasterSource(a,*bounds(w,src.transform),srs_wkt=src.crs.to_wkt(),nodata=np.nan)
-                    z=exact_extract(rs,group,["sum","count"],include_cols=["intersection_id"],output="pandas")
-                    for _,item in z.iterrows():
-                        records.append(dict(basin=k,intersection_id=item.intersection_id,crop=crop,variable=v,technology=t,value=item["sum"] if item["count"]>0 else 0.0,valid_cell_equivalents=item["count"]))
+                    # Independent geometric fractions on the original raster grid.
+                    # Use a common set of cells for all country parts and verify
+                    # partition closure before multiplying by crop quantities.
+                    import shapely
+                    tr=src.window_transform(w)
+                    assert tr.b==0 and tr.d==0 and tr.a>0 and tr.e<0
+                    rr,cc=np.where(np.isfinite(a))
+                    x=tr.c+cc*tr.a
+                    y=tr.f+rr*tr.e
+                    cells=shapely.box(x,y+tr.e,x+tr.a,y)
+                    cellarea=abs(tr.a*tr.e)
+                    basin=gpd.read_file(OUT/(k+".geojson")).geometry.iloc[0]
+                    def fractions(geom):
+                        f=np.zeros(len(cells),dtype=np.float64)
+                        idx=np.flatnonzero(shapely.intersects(cells,geom))
+                        f[idx]=shapely.area(shapely.intersection(cells[idx],geom))/cellarea
+                        assert np.all((f>=-1e-9)&(f<=1+1e-9))
+                        return np.clip(f,0,1)
+                    fb=fractions(basin)
+                    fp=np.zeros(len(cells))
+                    for _,item in group.iterrows():
+                        f=fractions(item.geometry)
+                        fp+=f
+                        records.append(dict(basin=k,intersection_id=item.intersection_id,crop=crop,variable=v,technology=t,value=float(np.dot(a[rr,cc],f)),valid_cell_equivalents=float(f.sum())))
+                    assert np.allclose(fp,fb,rtol=0,atol=1e-8),(k,crop,v,t,float(np.max(np.abs(fp-fb),initial=0)))
     d=pd.DataFrame(records)
     d.to_csv(DEST/"intersection_crops.csv",index=False)
     prior=pd.read_csv(DEST/"production.csv")
