@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - '.github/workflows/hadgem-daily-recovery.yml'
+      - 'python/hadgem_daily_recovery.py'
   workflow_dispatch:
 permissions:
   contents: read
