@@ -10,12 +10,14 @@ from exactextract import exact_extract
 from exactextract.raster import NumPyRasterSource
 from food_production import BASE,DEST
 from audit_basin_geometries import OUT
-from basin_country_overlay import area
+from basin_country_overlay import area,poly
 
 def main():
     b=gpd.read_file(OUT/"amazon.geojson")
     g=gpd.read_file(DEST/"intersections.geojson").query("basin == 'amazon'").reset_index(drop=True)
     basin=b.geometry.iloc[0]
+    g.geometry=g.geometry.map(lambda z:poly(shapely.make_valid(z)))
+    assert g.is_valid.all()
     union=shapely.union_all(g.geometry.values)
     topology=dict(basin_valid=bool(basin.is_valid),parts_valid=bool(g.is_valid.all()),missing_km2=area(basin.difference(union)),outside_km2=area(union.difference(basin)),overlap_km2=sum(map(area,g.geometry))-area(union))
     print("Topology",topology,flush=True)
@@ -40,6 +42,21 @@ def main():
             pf=shapely.area(shapely.intersection(cells,geom))/cellarea
             part_fractions[ident]=pf
             parts+=pf
+        # Reproduce the failing cells from the exact failed run and compare
+        # unsnapped and fixed-precision intersections on the same grid.
+        failure=pd.read_csv(DEST/"closure_failure_amazon_wheat_production_all.csv")
+        ix=pd.MultiIndex.from_arrays([rr+int(w.row_off),cc+int(w.col_off)])
+        target=ix.isin(pd.MultiIndex.from_frame(failure[["row","col"]]))
+        assert target.sum()==len(failure)
+        print("Original failing cells",failure.to_string(index=False),flush=True)
+        for precision in [0,1e-10,1e-9,1e-8]:
+            def frac(geom):
+                return shapely.area(shapely.intersection(cells[target],geom,grid_size=precision))/cellarea
+            base=frac(basin)
+            detail={ident:frac(geom) for ident,geom in zip(g.intersection_id,g.geometry)}
+            summed=np.sum(list(detail.values()),axis=0)
+            print("Precision",precision,"max error",float(np.max(np.abs(summed-base))),flush=True)
+            print(pd.DataFrame(dict(row=rr[target]+int(w.row_off),col=cc[target]+int(w.col_off),basin=base,parts=summed,**detail)).to_string(index=False),flush=True)
         rs=NumPyRasterSource(a,*bounds(w,src.transform),srs_wkt=src.crs.to_wkt(),nodata=np.nan)
         def extract(frame):
             return float(exact_extract(rs,frame,["sum"],output="pandas")["sum"].sum())
@@ -51,7 +68,7 @@ def main():
         d=d.loc[(f>0)|(parts>0)].copy()
         d["abs_delta_t"]=d.delta_t.abs()
         d.sort_values("abs_delta_t",ascending=False).to_csv(DEST/"amazon_wheat_cell_audit.csv",index=False)
-        result=dict(topology=topology,independent_basin_t=float(np.dot(vals,f)),independent_parts_t=float(np.dot(vals,parts)),exactextract_basin_t=extract(b),exactextract_parts_t=extract(g),exactextract_union_t=extract(gpd.GeoDataFrame(geometry=[union],crs=4326)),positive_cells=len(d))
+        result=dict(topology=topology,independent_basin_t=float(np.dot(vals,f)),independent_parts_t=float(np.dot(vals,parts)),exactextract_basin_t=extract(b),exactextract_parts_t=extract(g),exactextract_union_t=extract(gpd.GeoDataFrame(geometry=[union],crs=4326)),intersecting_valid_cells=len(d))
         print(json.dumps(result,indent=2),flush=True)
         print(d.loc[d.fraction_error.abs()>1e-8].to_string(index=False),flush=True)
         print(d.nlargest(20,"abs_delta_t").to_string(index=False),flush=True)
