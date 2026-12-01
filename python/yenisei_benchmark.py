@@ -18,6 +18,7 @@ MEMBER='r2i1p1'
 OUT=Path('results/yenisei')
 PROJECT='CMIP7'
 VARIABLE='tas'
+START_YEAR=1981
 END_YEAR=2010
 URL='https://grdc.bafg.de/downloads/GRDC_Major_River_Basins_shp.zip'
 
@@ -82,7 +83,7 @@ def climate():
     if PROJECT=='CMIP5':
         conf.set(no_indices=True,indices={'ESGF2-US-1.5-Catalog':True,'esgf.ceda.ac.uk':False,'esgf-data.dkrz.de':False,'esgf-node.ipsl.upmc.fr':False})
     try:
-        cat=ESGFCatalog().search(file_start='1981-01-01',file_end=f'{END_YEAR}-12-31',**q)
+        cat=ESGFCatalog().search(file_start=f'{START_YEAR}-01-01',file_end=f'{END_YEAR}-12-31',**q)
     except NoSearchResults:
         save('catalog.json',{'query':q,'records':[],'status':'no_search_results'})
         raise
