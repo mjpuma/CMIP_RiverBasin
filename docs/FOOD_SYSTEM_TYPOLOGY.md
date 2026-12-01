@@ -1,48 +1,369 @@
 # River Basin Food-System Typology (RBFST)
-Research protocol v0.2 — proposed, 2026-12-01. No empirical classifications yet.
 
-## Objective
-Characterize hydrological units by their food-system functions independently of climate hazards. CMIP5/6 and prospective CMIP7 are the first application, not inputs to type assignment. Distinguish physical production, realized flows and institutional access.
+**Research protocol v0.4 — 1 December 2026.** Proposed framework; no empirical types assigned. This consolidated protocol supersedes v0.1–v0.3. It distinguishes directly estimated agricultural structure, conditional production–demand balances, national food-system context, and observed or scenario-based flows.
 
-## Accounting
-For basin b, commodity c, year t, in primary commodity equivalents:
-P + I_dom + I_int + S_open = U_food + U_feed + U_seed + U_other + L + E_dom + E_int + S_close.
-Processing transformations must be reconciled without double-counting. Domestic and international flows are defined for each basin-country intersection first, then aggregated across basin boundaries; cross-border flows internal to the basin cancel in basin accounts. Unobserved terms remain unknown, not zero. A production surplus is not proof of exports.
+## 1. Objective and first principles
 
-## Functional dimensions
-- External provisioning: (E_dom + E_int)/P; report domestic and international components separately. Gross flows can exceed local production through re-exports; use origin-traced exports/P where available.
-- External dependence: origin-traced external supply / total utilization; gross imports/use only a proxy, potentially above one with transit or stock accumulation.
-- Domestic provisioning: basin-origin food supplied outside the basin within the same country / basin production; national production share is a separate proxy for national importance.
-- Local provisioning: basin-origin food consumed within basin / basin food consumption.
-- Strategic buffering: accessible stock / relevant daily utilization (days); separate physical storage from institutional release access, policy and logistics. National stocks-to-use is context only, not basin stocks.
-- Livelihood provisioning: agricultural employment share, agricultural income share and own-production consumption share; report independently.
-Structural modifiers: irrigated production share, crop concentration (HHI), production growth and cropland expansion, population, production scale, transport access. Do not mix with functional scores without explicit weighting.
+A river basin is a hydrologically defined spatial unit, not necessarily a closed food economy. Agricultural production occurs within its boundaries, but consumption, storage, trade, processing and institutional access may extend beyond them. A transboundary basin participates in multiple national food systems.
 
-## First feasible layer
-Use crop production quantity, harvested area and irrigation technology from MapSPAM 2020 v2r2, population from a pinned 2020 gridded population release, national food balances and cereal stocks. Calculate crop-specific production per resident and share of national production; estimate potential calorie production using documented primary crop conversion factors, not edible food availability. A staple-only pilot (wheat, maize, rice, soybean) is explicitly not the entire food system. Keep feed, industrial uses, livestock and fisheries separate; Mekong fisheries are a known omission.
-For extensive raster totals allocate by fractional cell overlap under a uniform within-cell allocation assumption. Use geodesic/equal-area geometry; retain basin-country intersections and test closure. Do not reuse climate intensive-variable averaging for extensive totals.
+The RBFST describes how basins **produce food commodities, potentially provision populations, depend on external supply, and buffer disruptions**. It does not infer actual trade from a production surplus or food insecurity from climate exposure. Climate-model performance is an application of the typology, not an input into its construction.
 
-## Evidence and classification
-Reference period circa 2020, contemporary structural snapshot; not a reconstruction of food systems in 1980–2004. Historical CMIP evaluation is a separate exercise, future exposure conditional on contemporary structure. Later reconstruct historical typologies if data support them.
-Evidence tiers: A directly observed compatible spatial flows or inventory; B spatially modeled production/population or documented allocation; C national institutional context; U unknown. Record source version, year, units, spatial support, uncertainty, and allocation method. A missing flow or reserve estimate is never imputed by national averages without explicit scenario labeling.
-Initial output is a continuous multidimensional profile; derive archetypes only after testing identifiability, robustness to thresholds and scaling, and expanding beyond the purposive 12-basin sample. Do not cluster 12 cases and claim universal types. Preserve mixed and unknown classifications. Independent literature and empirical validation before naming archetypes.
+Three dimensions are kept distinct:
 
-## Data sources
-- MapSPAM 2020 v2r2: https://cgiar-climate-data-hub.github.io/catalog/spam2020/ (production, area, yield, technology; modeled spatial allocations).
-- CROPGRIDS: https://doi.org/10.1038/s41597-024-03247-7 (independent product comparison, not independent ground truth).
-- FAOSTAT: https://www.fao.org/faostat/ (national production, trade, food balances; stock variation is not stock level).
-- FAO GIEWS CCBS: https://www.fao.org/giews/data-tools/en (national cereal closing stocks and utilization since 1980).
-Population, trade origin/destination, subnational reserve and livelihood sources remain to be selected.
-## Validation and application
-Prespecify indicator definitions before inspecting CMIP results. Assess geometry sensitivity, source disagreement, missingness and classification stability. Use crop-location-weighted seasonal climate hazards alongside whole-basin climate diagnostics. Climate hazard alone is not food loss or food insecurity. Compare matched modeling families descriptively, accounting for model dependence; CMIP7 availability is not a publication gate. Yenisei remains technical benchmark, excluded from typology inference.
+- **A — Provisioning:** production, potential self-provisioning, realized local and external supply where observable.
+- **B — Buffering:** inventories, network replacement capacity, biophysical redundancy, institutional and economic access.
+- **C — Structural modifiers:** crop composition, irrigation, livelihoods, growth, spatial concentration and jurisdictional structure.
 
+The initial result is a vector of indicators, not a composite score or predetermined set of types.
 
-## v0.2 refinement (takes precedence over earlier functional grouping)
-Separate A: provisioning function (local, domestic external, international external, external dependence), B: buffering (inventory, network, biophysical, institutional/economic), C: structural modifiers (specialization, irrigation, livelihood dependence, expansion). Preserve separate inbound and outbound gross origin-traced flows by commodity. Do not infer gross flows from net balance.
-Define potential self-provisioning ratio Q=P/D, where D is matched primary commodity demand including specified uses. Q>1 indicates potential surplus, not observed exports. Undefined for D=0. Report uncertainty intervals; classify potential surplus or deficit only if the interval excludes 1, otherwise indeterminate. Realized roles require evidence of flows. Separate basin-country intersections from whole basins.
-Inventory buffering: accessible stocks / daily utilization, days. Network buffering: feasible replacement supply after specified disruption / lost supply, bounded 0–1; constrain supplier capacity, logistics, competing demand and policy. Biophysical redundancy: (feasible additional annual production)/annual demand, with yield-gap closure, sustainable water and land constraints and explicit mobilization horizon; avoid double counting expansion and intensification. Exclude conversion of protected/high conservation-value ecosystems under sustainability scenario. Institutional/economic access is a separate modifier, not an additive calorie stock. Distinguish buffering available to basin from buffering supplied to other regions. No sum of these metrics without a dynamic allocation model.
-Topology extension: directed commodity-specific flow matrix F_ij from origin to destination, with external nodes for non-basin territory, and stocks linked to actual release jurisdictions. Observed flows and optimized feasible flows are distinct layers. National imports/exports are constraints, not observations of basin flows. Counterfactual network replacement is a scenario, not measured resilience.
-Pilot 12 basins, Yenisei engineering control only; global nonoverlapping basin population for subsequent validation, with scale sensitivity and coastal/non-basin residual accounting. No empirical labels assigned yet.
+## 2. Spatial, temporal and commodity definitions
+
+| Symbol | Definition | Unit |
+|---|---|---|
+| $b$ | River basin | identifier |
+| $n$ | National jurisdiction | identifier |
+| $r=(b,n)$ | Basin–country intersection | identifier |
+| $i$ | Native raster cell | identifier |
+| $c$ | Primary crop or harmonized commodity | identifier |
+| $t$ | Reference year or reporting interval | year |
+| $u$ | Utilization category: food, feed, seed, processing/other, losses | identifier |
+| $A(G)$ | Area of geometry $G$ | ha or km², explicitly specified |
+| $N_r$ | Resident population | persons |
+| $P_{r,c,t}$ | Production during interval | t yr⁻¹ for annual data |
+| $H_{r,c,t}$ | Harvested area during interval | ha yr⁻¹ (annual harvested hectares) |
+| $S_{r,c,t}$ | Commodity stock at a specified instant | t |
+
+Define the intersection of basin polygon $B_b$ and jurisdiction polygon $C_n$:
+
+$$
+R_{bn}=B_b\cap C_n.
+$$
+
+For a nonoverlapping country partition, including an unassigned boundary residual $R_{b0}$,
+
+$$
+B_b=\bigcup_{n\geq0}R_{bn},
+\qquad A(R_{bn}\cap R_{bm})=0 \quad(n\ne m).
+$$
+
+The pilot uses 12 research basins; Yenisei is an engineering control only. Composite basins and provisional watershed definitions are documented in [BASIN_INVENTORY.md](BASIN_INVENTORY.md). Overlapping basin definitions must not be added as though they were a global partition. Future global aggregation requires a nonoverlapping inventory and explicit outside-basin territory.
+
+The structural reference is circa 2020 (MapSPAM 2020 v2r2). Historical climate evaluation uses 1980–2004. The structural snapshot is **not** a reconstruction of food systems during the climate reference period. Year alignment and discrepancies between sources must be recorded.
+
+Commodity accounting uses consistent primary commodity equivalents (e.g., avoid adding raw paddy and milled rice without conversion). Annual production and utilization are flows; inventory is a stock. Throughout the annual equations, flow rates in t yr⁻¹ are integrated over one reporting year when combined with stock changes in tonnes.
+
+## 3. Spatial extraction of extensive quantities
+
+Let $X_{i,c,t}$ denote a cell total (production in tonnes per reporting year, harvested hectares per reporting year, or population in persons). For region $R$ define the overlap weight
+
+$$
+f_{i,R}=\frac{A(G_i\cap R)}{A(G_i)}, \qquad 0\le f_{i,R}\le1.
+$$
+
+The allocated extensive total is
+
+$$
+X_{R,c,t}=\sum_{i\in V_{c,t}} f_{i,R} X_{i,c,t},
+$$
+
+where $V_{c,t}$ is the set of valid raster cells. This assumes uniform allocation of the cell total within its footprint; it does not resolve subcell crop locations. It is a sum, not an area-weighted mean. Fill values are excluded and are not treated as observed zeros.
+
+The conceptual area operator is physical area. The current MapSPAM pilot implements fractions in native geographic-coordinate cell geometry (planar longitude–latitude coverage), an approximation to physical within-cell area fractions. Equal-area or geodesic sensitivity is required before claiming exact physical fractions. Polygon inventory areas use EPSG:6933.
+
+Geographic partition closure and crop-total closure are separate checks:
+
+$$
+\sum_{n\ge0}f_{i,R_{bn}}=f_{i,B_b},
+\qquad
+\sum_{n\ge0}X_{R_{bn},c,t}=X_{B_b,c,t}.
+$$
+
+For the pilot, the absolute cell-fraction tolerance is $10^{-8}$ and the aggregate numerical acceptance criterion is
+
+$$
+\left|\sum_n X_{R_{bn}}-X_{B_b}\right|
+\le 0.01+0.001|X_{B_b}|,
+$$
+
+in the native quantity unit. These are numerical checks, not estimates of data uncertainty. No rescaling of country fractions to force closure. Retain unassigned residuals and report source, geometry version, coordinate precision, mask, raster transform and valid-cell coverage. The current full four-crop overlay is still undergoing validation.
+
+A coverage diagnostic on the native raster is
+
+$$
+K_{R,c,t}=\frac{\sum_{i\in V_{c,t}} f_{i,R}}{\sum_i f_{i,R}}.
+$$
+
+$K$ is a dimensionless valid-cell-equivalent fraction, not a physical land-area fraction. Missing/no-support data are distinguished from true zero production; all-missing summaries must be flagged rather than interpreted as observed absence.
+
+## 4. Direct agricultural characterization (initial feasible layer)
+
+For each region, crop and reference year, extract total production $P$, total harvested area $H$, and irrigated production $P^{irr}$.
+
+| Indicator | Equation | Unit / interpretation |
+|---|---|---|
+| Production | $P_{r,c}$ | t yr⁻¹ |
+| Harvested area | $H_{r,c}$ | ha yr⁻¹ |
+| Yield | $Y_{r,c}=P_{r,c}/H_{r,c}$ | t ha⁻¹ of harvested area |
+| Irrigated production share | $I^P_{r,c}=P^{irr}_{r,c}/P_{r,c}$ | fraction, 0–1 |
+| Irrigated harvested-area share (when extracted) | $I^H_{r,c}=H^{irr}_{r,c}/H_{r,c}$ | fraction, 0–1 |
+| Production per resident | $p_{r,c}=1000 P_{r,c}/N_r$ | kg person⁻¹ yr⁻¹ |
+| Share of national crop production | $s^P_{r,c}=P_{r,c}/P_{n,c}$ | fraction, if consistent source and spatial support |
+
+A zero denominator gives an undefined ratio, not zero. Require compatible masks, units, dates and commodity definitions for numerator and denominator. Irrigated production share is not irrigated land share. Harvested area can exceed physical cropland because of multiple cropping. Annual crop yields are production divided by harvested area, not averages of cell-level yields.
+
+National production shares should use the same spatial product aggregated nationally (including outside-basin areas); FAOSTAT totals provide a separate comparison. Do not silently equate inconsistent national totals.
+
+For a specified crop set $\mathcal C$, define harvested-area shares and specialization:
+
+$$
+h_{r,c}=\frac{H_{r,c}}{\sum_{k\in\mathcal C}H_{r,k}},\qquad
+HHI^H_r=\sum_{c\in\mathcal C}h_{r,c}^2,\qquad
+D^H_r=\frac{1}{HHI^H_r}.
+$$
+
+$HHI^H$ is dimensionless (from $1/|\mathcal C|$ to 1 when total harvested area is positive); $D^H$ is the effective number of equally represented crop categories. Report the crop universe and avoid comparing indices calculated over inconsistent sets. Production-mass shares can be reported separately, but cross-crop wet-mass comparisons do not represent nutritional importance.
+
+With a documented primary-product energy conversion $e_c$ (kcal kg⁻¹), potential gross crop energy production is
+
+$$
+E^{pot}_r=1000\sum_{c\in\mathcal C}e_cP_{r,c}
+\quad [\mathrm{kcal\,yr^{-1}}],
+\qquad
+e^{pot}_r=\frac{E^{pot}_r}{365N_r}
+\quad [\mathrm{kcal\,person^{-1}\,day^{-1}}].
+$$
+
+This is potential gross production energy under a stated conversion convention, **not edible food availability or actual intake**. Moisture, milling, feed, industrial use, seed, losses and nonedible fractions matter. Do not count both a primary commodity and its processed derivatives. Livestock, fisheries (notably Mekong fisheries), and noncrop foods remain distinct omissions.
+
+## 5. Commodity mass balance and potential provisioning
+
+For each region and commodity let $M^d,M^x$ denote domestic and international inbound flows; $E^d,E^x$ domestic and international outbound flows; $U^u$ utilization by use; $L$ losses not already included in utilization; and $S^o,S^z$ opening and closing stocks.
+
+Integrated over a one-year reporting interval, all terms in the following identity are tonnes:
+
+$$
+P+M^d+M^x+S^o
+=\sum_u U^u+L+E^d+E^x+S^z.
+$$
+
+Define annual demand/utilization on an explicitly matched primary-equivalent basis,
+
+$$
+D=\sum_u U^u+L,\qquad \Delta S=S^z-S^o,
+$$
+
+where the utilization categories exclude losses if $L$ is separate. Processing flows must be reconciled to avoid duplicate counting. Then
+
+$$
+P-D=(E^d+E^x)-(M^d+M^x)+\Delta S.
+$$
+
+A positive production–demand balance is not evidence of gross exports; even net outward flow requires knowledge of stock change. Unknown flows or stocks remain unknown.
+
+For an observed or explicitly estimated annual demand, define
+
+$$
+Q_{r,c}=\frac{P_{r,c}}{D_{r,c}},\qquad
+B_{r,c}=P_{r,c}-D_{r,c}.
+$$
+
+$Q$ is dimensionless and may exceed one; $B$ is t per year. $Q>1$ indicates potential surplus relative to the specified demand, $Q<1$ potential deficit, and $Q=1$ balance. These are not realized trade roles. Classify potential surplus or deficit only if a defensible uncertainty interval for $Q$ excludes one. Otherwise report indeterminate; $D=0$ is undefined.
+
+### 5.1 Estimating subnational demand
+
+If national utilization $U^u_{n,c}$ is known but subnational utilization is not, define a nonnegative proxy $Z^u_{r,c}$ and allocate over a **complete partition of the national territory**, including outside-basin residual:
+
+$$
+\widehat U^u_{r,c}
+=U^u_{n,c}\frac{Z^u_{r,c}}{\sum_{j\subset n}Z^u_{j,c}},
+\qquad
+\sum_{r\subset n}\widehat U^u_{r,c}=U^u_{n,c}.
+$$
+
+| Use | Candidate proxy | Important qualification |
+|---|---|---|
+| Human food | Resident population | Assumes homogeneous per-capita use nationally |
+| Feed | Livestock/feed-demand estimates | Population is not a feed-demand proxy |
+| Seed | Relevant planted/harvested area and seed rates | Crop and management specific |
+| Processing/industry | Processing capacity or throughput | Requires evidence of industrial location |
+| Losses | Appropriate supply-chain or production proxy | Distinguish stage and avoid double counting |
+
+A missing proxy or zero proxy denominator leaves that utilization component unresolved. A food-only demand ratio must be labeled food-only, not total self-provisioning. Propagate allocation uncertainty; do not describe modeled demand as measured basin consumption.
+
+## 6. Realized provisioning and flow topology (optional evidence)
+
+When origin-traced data exist, let $F_{ij,c}$ denote annual flow from origin node $i$ to destination node $j$ in primary commodity tonnes per year. Nodes include basin–country intersections and outside-basin territories. Here $i,j$ denote flow nodes, not raster cells. For a region $R$ represented by node set $\mathcal R$, external inflow and outflow are
+
+$$
+M_{R,c}=\sum_{i\notin\mathcal R}\sum_{j\in\mathcal R}F_{ij,c},
+\qquad
+E_{R,c}=\sum_{i\in\mathcal R}\sum_{j\notin\mathcal R}F_{ij,c}.
+$$
+
+Flows internal to the basin cancel in the net basin account, including flows crossing national borders within the basin. Gross international and domestic flows are classified at the intersection level first. Transit and re-exports must not be attributed to local agricultural production.
+
+| Indicator | Definition | Unit |
+|---|---|---|
+| External provisioning | Basin-origin supply to destinations outside basin / basin production | fraction |
+| Domestic external provisioning | Region-origin supply to outside-basin destinations in same nation / region production | fraction |
+| International external provisioning | Region-origin supply to outside-basin destinations in other nations / region production | fraction |
+| External dependence | Externally originated supply used within region / total region utilization | fraction |
+| Local food provisioning | Locally originated food used within region / region food utilization | fraction |
+
+For example, let $F^{orig}_{ij,c}$ track original production rather than transit, and let $U^{ext}_{R,c}$ denote region utilization attributable to external origin. Then
+
+$$
+\eta^{out}_{R,c}=\frac{\sum_{i\in\mathcal R,j\notin\mathcal R}F^{orig}_{ij,c}}{P_{R,c}},
+\qquad
+\eta^{dep}_{R,c}=\frac{U^{ext}_{R,c}}{D_{R,c}}.
+$$
+
+The intended shares lie in $[0,1]$ with consistent origin, time and utilization accounting; stock carryover or inconsistent origin attribution can invalidate that interpretation. Gross exports divided by production and gross imports divided by utilization are separate proxies that may exceed one. National imports and exports constrain possible flows but do not identify basin flows. Observed flows and optimized feasible flows must be maintained as separate data layers. Actual subnational trade is **not a prerequisite** for the initial structural typology.
+
+## 7. Buffering and redundancy
+
+### 7.1 Inventory buffering
+
+For accessible stock $S^{acc}_{r,c}$ (t) and relevant annual utilization $D_{r,c}$ (t yr⁻¹):
+
+$$
+T^{acc}_{r,c}=\frac{365S^{acc}_{r,c}}{D_{r,c}}
+\quad [\mathrm{days}].
+$$
+
+This assumes average daily utilization and a specified accessible inventory. Access depends on release authority, policy, location, logistics and purchasing power. Total physical inventory is not necessarily accessible emergency inventory.
+
+For national closing stock $S^z_{n,c}$, the contextual indicator is
+
+$$
+T^{nat}_{n,c}=\frac{365S^z_{n,c}}{D_{n,c}}.
+$$
+
+National stock-to-use days measure inventory adequacy, not basin stocks or guaranteed emergency coverage. Do not spatially allocate national reserves or assume cross-border access. Stock variation is not a stock level. Zero utilization makes either ratio undefined.
+
+### 7.2 Network replacement capacity
+
+For a defined disruption scenario $\omega$ and time horizon $\tau$, let $L^{shock}_{r,c}(\omega,\tau)$ be lost supply (t) and $R^{feas}_{r,c}(\omega,\tau)$ feasible replacement supply (t):
+
+$$
+\mathcal R^{net}_{r,c}(\omega,\tau)
+=\frac{\min(R^{feas}_{r,c},L^{shock}_{r,c})}{L^{shock}_{r,c}}.
+$$
+
+The dimensionless fraction lies between zero and one when loss is positive. Feasibility requires supplier capacity, transport, competing demand, trade and policy constraints. Distinguish replacement available to basin residents from replacement supplied by the basin to others. This is a counterfactual scenario metric, not observed resilience.
+
+### 7.3 Biophysical redundancy
+
+For feasible additional production $\Delta P^{feas}_{r,c}(\tau)$ expressed as an annualized quantity over a specified mobilization horizon,
+
+$$
+\mathcal R^{bio}_{r,c}(\tau)=\frac{\Delta P^{feas}_{r,c}(\tau)}{D_{r,c}}.
+$$
+
+This dimensionless ratio may exceed one. Potential intensification or expansion must respect attainable yields, land and sustainable water constraints, competing uses, mobilization time, and protected/high-conservation-value land exclusions under the sustainability scenario. Avoid double counting intensification and expansion on the same land. Potential biophysical capacity is not automatically available supply.
+
+Institutional/economic access is a separate dimension (release policy, transport access, affordability, etc.), not a quantity of food. No addition of inventory days, replacement fractions and biophysical ratios without an explicit dynamic allocation model.
+
+## 8. Multiple national contexts within a transboundary basin
+
+Each basin–country–commodity intersection retains national production, imports, exports, utilization, stocks and policy attributes. National trade orientation may be described by
+
+$$
+m_{n,c}=\frac{M^x_{n,c}}{D_{n,c}},\qquad
+x_{n,c}=\frac{E^x_{n,c}}{P_{n,c}}.
+$$
+
+These gross ratios may exceed one. Preserve both; countries may import and export the same commodity. They do not identify the corresponding basin portion's actual trade role.
+
+Within a basin define resident and crop-production weights:
+
+$$
+w^N_{bn}=\frac{N_{bn}}{\sum_m N_{bm}},\qquad
+w^P_{bn,c}=\frac{P_{bn,c}}{\sum_m P_{bm,c}}.
+$$
+
+Both are dimensionless fractions when denominators are positive. Unassigned geographic residuals must be included in the support and separately identified; unknown population or production is not zero.
+
+For national contextual variable $z_{n,c}$ and specified weights $w$, let $\mathcal V$ denote jurisdictions with known indicator values. Define coverage and conditional weighted mean:
+
+$$
+K^z_{b,c}=\sum_{n\in\mathcal V}w_{bn,c},
+\qquad
+\bar z_{b,c}=\frac{\sum_{n\in\mathcal V}w_{bn,c}z_{n,c}}{K^z_{b,c}}.
+$$
+
+If $K^z=0$, the mean is undefined. Report missing weight $1-K^z$ and the original jurisdiction-specific values. The mean has the units of $z$. Population weighting describes resident context; production weighting describes agricultural context. A weighted national stock-to-use ratio is **not** a pooled basin stock-to-use ratio, and national stocks must never be counted repeatedly across basins.
+
+Candidate heterogeneity measures (not calibrated thresholds):
+
+$$
+J^{eff}_{b}=\frac{1}{\sum_n w_{bn}^2},
+\qquad
+\sigma^z_{b,c}
+=\left[\frac{\sum_{n\in\mathcal V}w_{bn,c}(z_{n,c}-\bar z_{b,c})^2}{K^z_{b,c}}\right]^{1/2}.
+$$
+
+$J^{eff}$ is an effective number of jurisdictions for a complete normalized jurisdiction weight vector; do not treat an unassigned residual as a nation. $\sigma^z$ has the units of $z$. Opposing potential provisioning balances can also be reported as a vector of intersection-level $Q$ and $B$. Jurisdiction count and dispersion do not measure border friction or causal vulnerability.
+
+## 9. Other structural modifiers and livelihood dependence
+
+Report independently, where evidence exists:
+
+| Indicator | Equation | Unit |
+|---|---|---|
+| Agricultural employment share | Agricultural employed persons / all employed persons | fraction |
+| Agricultural income share | Agricultural income / total income, matched population and period | fraction |
+| Own-production consumption share | Own-produced food consumed / all food consumed, matched mass or energy basis | fraction |
+| Production growth | $(P_{t_2}/P_{t_1})^{1/(t_2-t_1)}-1$ | yr⁻¹ (annualized fractional growth) |
+| Cropland expansion | $(A^{crop}_{t_2}-A^{crop}_{t_1})/(t_2-t_1)$ | ha yr⁻¹ |
+
+Growth requires positive initial production, comparable dates and sources; cropland expansion concerns physical land area, not harvested area. Employment, income and own-consumption measures require suitable subnational data. Transport access and production scale can be retained as separate measured descriptors. Do not combine these with provisioning or buffering scores without justified weights.
+
+## 10. Evidence, uncertainty and classification
+
+| Tier | Evidence |
+|---|---|
+| A | Directly observed, spatially compatible quantity, flow or inventory |
+| B | Spatially modeled production/population or documented allocation |
+| C | National institutional or commodity context |
+| U | Unknown or unresolved |
+
+Each indicator requires a definition, unit, numerator, denominator, reference period, spatial support, commodity basis, source and version, allocation method, missingness flag, and uncertainty where available. A precise numerical extraction of modeled data does not confer tier A status.
+
+Represent each basin by a multidimensional profile
+
+$$
+\mathbf x_b=(\mathbf a_b,\mathbf b_b,\mathbf c_b),
+$$
+
+with provisioning $\mathbf a_b$, buffering $\mathbf b_b$, and structural modifiers $\mathbf c_b$. Keep crop and country dimensions where meaningful. Unknown entries remain unknown. The initial profile may consist largely of structural indicators and national context; actual flows, inventories and resilience scenarios are optional extensions.
+
+No empirical classifications have been assigned. Derive candidate archetypes only after evaluating indicator identifiability, scaling, uncertainty, missingness, sensitivity to thresholds and an expanded nonoverlapping basin population. Preserve mixed and indeterminate classifications. Do not cluster the purposive 12-basin pilot and claim universal types. Validate against independent evidence and relevant literature. Do not use CMIP error or hazard metrics to define the types.
+
+## 11. Implementation and application
+
+| Stage | Output | Status |
+|---|---|---|
+| 1 | 12 research basins × four crops (wheat, maize, rice, soybean); production, harvested area, irrigated production | Numerical validation ongoing |
+| 2 | All crop categories actually available in MapSPAM metadata, same basins | Planned after stage 1 passes |
+| 3 | Population and national commodity-context joins; explicit country-code crosswalk, disputed-territory convention and outside-basin residual | Planned |
+| 4 | Expanded basin inventory, empirical typology and sensitivity analysis | Planned |
+| 5 | Optional origin-traced flows, inventories, dietary context, structural network descriptors | Future research |
+
+The World Food Map may inform national dietary relevance via a documented commodity crosswalk; national food lists do not establish quantities consumed or basin-level diets. The GIUH analogy is preserved separately in [GIUH_RESEARCH_NOTE.md](GIUH_RESEARCH_NOTE.md), not a required component.
+
+For the historical CMIP evaluation, compare matched model families, with CMIP7 availability treated as preliminary. Crop-location-weighted seasonal climate metrics can supplement conventional basin-area-weighted statistics when appropriate, but climate hazards alone do not establish production losses or food insecurity. The [focused ERL manuscript plan](ERL_RESEARCH_PLAN.md) governs manuscript scope; this protocol is a broader research framework.
+
+## 12. Data sources and validation requirements
+
+- [MapSPAM 2020 v2r2](https://cgiar-climate-data-hub.github.io/catalog/spam2020/): modeled production, harvested area, yield and technology.
+- [CROPGRIDS](https://doi.org/10.1038/s41597-024-03247-7): product comparison, not independent ground truth.
+- [FAOSTAT](https://www.fao.org/faostat/): national production, trade and food balances; stock variation is not inventory.
+- [FAO GIEWS CCBS](https://www.fao.org/giews/data-tools/en): national cereal closing stocks and utilization.
+- GRDC basin polygons and Natural Earth country boundaries; record versions, hashes, territorial convention and spatial closure.
+- Population, subnational flows, livelihood, inventory and dietary data releases remain to be selected or verified.
+
+Before empirical classification, validate geometry and raster conservation, compare agricultural source products, evaluate unit and commodity consistency, document uncertainty, and test scale and classification stability. Keep publication claims within the evidence actually available.
 
 ## Literature and novelty audit (preliminary, not systematic)
 - Fader et al. 2016, https://doi.org/10.1088/1748-9326/11/5/055008 : national standby biophysical redundancy from land, water and yield gaps; extend to basins.
@@ -54,16 +375,3 @@ Pilot 12 basins, Yenisei engineering control only; global nonoverlapping basin p
 - Munia et al. 2018, https://doi.org/10.5194/hess-22-2795-2018 : transboundary subbasin dependency regimes, water rather than food.
 - Porkka et al. 2016, https://doi.org/10.1088/1748-9326/11/1/015001 : food production units and water-constrained potential self-sufficiency; directly relevant spatial precedent.
 Searches on 2026-12-01: river basin food system typology food self sufficiency trade reserves biophysical redundancy Kummu Fader functional regions foodsheds; river basins food production consumption self sufficiency classification typology basin scale food trade virtual water global river basins. No exact integrated framework identified in returned results; no priority claim warranted. Next review citation chains, food production unit boundaries, subnational trade and reserves studies.
-
-
-## v0.3 — Multiple national food-system contexts within a basin (2026-12-01)
-
-This refinement supersedes any earlier requirement to locate reserves or reconstruct observed basin-level trade before classification. The primary accounting unit is the basin-country intersection; a transboundary basin is embedded in multiple national food systems, not one. Retain commodity-specific national gross imports, exports, utilization, closing stocks and policy context as attributes of each intersection. National stock-to-use days = 365 * closing stocks / annual utilization, with undefined ratios for zero utilization and missing values retained. This is inventory adequacy, not accessible emergency reserves. Do not spatially allocate stocks, assume cross-border access, or count the same national stocks repeatedly when aggregating basins.
-
-Observed basin flows remain valid optional evidence; absence of data does not mean zero flow. Potential production-demand surplus is not observed export volume. National trade orientation is commodity-specific; retain gross imports and exports separately, including simultaneous imports and exports. National context is not proof of the corresponding basin portion's trade role.
-
-For each basin-country-crop intersection report production, population, estimated utilization by use category, potential balance, national trade indicators and inventory adequacy. Include outside-basin residual territory when allocating national utilization; require national closure. Human food allocation may use population, feed requires livestock proxies, seed harvested area, industry processing capacity; missing proxies imply unresolved demand components, not zero. Align commodity equivalents and reference years. Keep gridded production and national balance discrepancies explicit.
-
-For transboundary basins report country-specific profiles, population and production shares, and weighted distributions of national indicators (not pooled accessible stocks). Population weights describe resident exposure; crop-production weights describe production exposure. Report missing-data weight and coverage. Candidate institutional heterogeneity indicators include effective number of jurisdictions (1/sum(w^2)), weighted dispersion of commodity-specific national stock-to-use and trade dependence, and opposing potential provisioning balances. Do not equate jurisdiction count or dispersion with border friction. No empirical thresholds or causal effects assumed. A national stock ratio weighted by population is contextual exposure, not a basin stock-to-use ratio.
-
-Next implementation: versioned country boundary overlay with explicit disputed-territory convention and country-code crosswalk, intersection geometry and area closure, population and crop totals, then national commodity balance joins. Preserve national profiles even when basin summaries are computed. Warehouse geolocation and observed subnational trade are optional extensions, not publication gates.
