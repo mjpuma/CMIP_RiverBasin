@@ -55,7 +55,43 @@ def extract(path,g):
         result["polygon_area_km2"]=q.to_crs(6933).set_index("region_id").geometry.area.reindex(result.region_id).to_numpy()/1e6
         result["polygon_cell_equivalents"]=q.set_index("region_id").geometry.area.reindex(result.region_id).to_numpy()/abs(src.transform.a*src.transform.e)
         result["valid_cell_fraction"]=result["count"]/result["polygon_cell_equivalents"].where(result["polygon_cell_equivalents"]>0)
-        assert (result.valid_cell_fraction.dropna()<=1.001).all()
+        # A small denominator can amplify floating-point coverage error.
+        # Recompute suspicious regions independently with explicit cell intersections.
+        bad=result.index[result["count"]>1.001*result["polygon_cell_equivalents"]]
+        independent=[]
+        if len(bad):
+            import shapely
+            from rasterio.features import rasterize
+            print("Coverage exceptions before independent audit:",result.loc[bad].to_string(index=False),flush=True)
+            for idx in bad:
+                ident=result.at[idx,"region_id"]
+                geom=q.loc[q.region_id==ident,"geometry"].iloc[0]
+                w=from_bounds(*geom.bounds,transform=src.transform).round_offsets().round_lengths()
+                w=Window(w.col_off-2,w.row_off-2,w.width+4,w.height+4).intersection(Window(0,0,src.width,src.height))
+                tr=src.window_transform(w)
+                candidate=rasterize([(geom,1)],out_shape=(int(w.height),int(w.width)),transform=tr,all_touched=True,dtype="uint8")
+                rr,cc=np.nonzero(candidate)
+                raw=src.read(1,window=w,masked=True).astype("float64").filled(np.nan)
+                raw[raw==-200]=np.nan
+                assert np.all(raw[np.isfinite(raw)]>=0)
+                x=tr.c+cc*tr.a;y=tr.f+rr*tr.e
+                cells=shapely.box(x,y+tr.e,x+tr.a,y)
+                f=shapely.area(shapely.intersection(cells,geom,grid_size=0))/abs(tr.a*tr.e)
+                assert np.all((f>=0)&(f<=1+1e-9))
+                expected=result.at[idx,"polygon_cell_equivalents"]
+                assert np.isclose(f.sum(),expected,rtol=1e-6,atol=1e-8),(ident,float(f.sum()),expected)
+                valid=np.isfinite(raw[rr,cc])
+                count=float(f[valid].sum())
+                pop=float(np.dot(f[valid],raw[rr[valid],cc[valid]]))
+                independent.append(dict(region_id=ident,original_count=result.at[idx,"count"],independent_count=count,original_population=result.at[idx,"population_reported"],independent_population=pop,polygon_cell_equivalents=expected))
+                result.at[idx,"count"]=count
+                result.at[idx,"valid_cell_equivalents"]=count
+                result.at[idx,"population_reported"]=pop if count>0 else np.nan
+                result.at[idx,"valid_cell_fraction"]=count/expected if expected>=1e-8 else np.nan
+            pd.DataFrame(independent).to_csv(DEST/"rbfst_population_independent_coverage_audit.csv",index=False)
+            print("Independent coverage audit:",pd.DataFrame(independent).to_string(index=False),flush=True)
+        assert np.all(result["count"]<=1.001*result["polygon_cell_equivalents"]+1e-8)
+        result.loc[result.polygon_cell_equivalents<1e-8,"valid_cell_fraction"]=np.nan
         return result.drop(columns=["sum","count","min"])
 def main():
     DEST.mkdir(parents=True,exist_ok=True)
