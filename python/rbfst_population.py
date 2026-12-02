@@ -15,23 +15,8 @@ def extract(path,g):
         assert abs(src.transform.a-1000)<1e-6 and abs(src.transform.e+1000)<1e-6
         assert src.nodata==-200,src.nodata
         q=g.to_crs(src.crs)
-        # Projection can introduce self-intersections in tiny boundary slivers.
-        # Repair in the target CRS and quantify area changes before extraction.
-        from shapely import make_valid
-        from shapely.validation import explain_validity
-        from basin_country_overlay import poly
+        assert q.is_valid.all(), "Invalid geometry after target-CRS partition construction"
         before=q.geometry.area.to_numpy()
-        invalid=q.loc[~q.is_valid]
-        print("Projected invalid geometries:",[(z.region_id,explain_validity(z.geometry)) for _,z in invalid.iterrows()],flush=True)
-        q.geometry=q.geometry.map(lambda geom:poly(make_valid(geom)) if not geom.is_valid else geom)
-        after=q.geometry.area.to_numpy()
-        delta=np.abs(after-before)
-        audit=pd.DataFrame(dict(region_id=q.region_id,projected_area_before_m2=before,projected_area_after_m2=after,absolute_change_m2=delta))
-        audit.to_csv(DEST/("rbfst_projection_repair_"+("basins" if len(q)==12 else "intersections")+".csv"),index=False)
-        assert np.all(delta<=np.maximum(1.0,1e-6*np.abs(before))),"Projected repair changes polygon area materially"
-        assert q.is_valid.all(), "Invalid geometry after projected repair"
-        # A collapsed zero-area residual is retained as an explicit zero-footprint row;
-        # nontrivial empty polygons are forbidden.
         empty=q.is_empty
         assert np.all(before[empty.to_numpy()]<=1.0),"Nontrivial polygon collapsed"
         if empty.any():
@@ -48,6 +33,57 @@ def extract(path,g):
         result["valid_area_fraction"]=result["count"]/result["polygon_area_km2"].where(result["polygon_area_km2"]>0)
         assert (result.valid_area_fraction.dropna()<=1.001).all()
         return result.drop(columns=["sum","count","min"])
+def projected_partition(basins,parts,crs):
+    from basin_country_overlay import poly
+    from shapely import make_valid
+    from shapely.ops import unary_union
+    # Densify source edges consistently before nonlinear projection.
+    # The projected residual is reconstructed, not independently transformed.
+    import shapely
+    def project(frame):
+        q=frame.copy()
+        q.geometry=q.geometry.map(lambda g:shapely.segmentize(g,0.01))
+        return q.to_crs(crs)
+    b=project(basins)
+    assigned=project(parts[~parts.intersection_id.str.endswith("__UNASSIGNED")])
+    assert b.is_valid.all()
+    rows=[]; audit=[]
+    for _,basin in b.iterrows():
+        remaining=basin.geometry
+        group=assigned[assigned.basin==basin.basin].sort_values("intersection_id")
+        for _,row in group.iterrows():
+            original=row.geometry
+            fixed=poly(make_valid(original))
+            assert abs(fixed.area-original.area)<=max(1,1e-6*abs(original.area))
+            clipped=poly(make_valid(fixed.intersection(remaining)))
+            change=abs(clipped.area-fixed.area)
+            assert change<=max(1,1e-4*fixed.area), (row.intersection_id,change,fixed.area)
+            out=row.copy();out.geometry=clipped;rows.append(out)
+            remaining=poly(make_valid(remaining.difference(clipped)))
+            audit.append(dict(region_id=row.intersection_id,original_projected_m2=original.area,final_projected_m2=clipped.area,change_m2=change))
+        old=parts[(parts.basin==basin.basin)&parts.intersection_id.str.endswith("__UNASSIGNED")]
+        assert len(old)<=1
+        if len(old) or remaining.area>0:
+            if len(old): out=old.iloc[0].copy()
+            else:
+                out=group.iloc[0].copy()
+                out.intersection_id=basin.basin+"__UNASSIGNED"
+                out.region_id=out.intersection_id
+                out.country="Unassigned boundary residual"
+                out.admin_code="UNASSIGNED"
+            out.geometry=remaining;rows.append(out)
+        group_rows=[z.geometry for z in rows if z.basin==basin.basin]
+        summed=sum(g.area for g in group_rows)
+        union=unary_union(group_rows)
+        assert abs(summed-basin.geometry.area)<=max(1,1e-8*basin.geometry.area)
+        assert abs(summed-union.area)<=max(1,1e-8*basin.geometry.area)
+        assert union.symmetric_difference(basin.geometry).area<=max(1,1e-8*basin.geometry.area)
+        print("Projected partition",basin.basin,"residual_m2",remaining.area,"closure_m2",summed-basin.geometry.area,flush=True)
+    q=gpd.GeoDataFrame(rows,geometry="geometry",crs=crs)
+    assert q.is_valid.all() and q.intersection_id.is_unique
+    pd.DataFrame(audit).to_csv(DEST/"rbfst_projected_partition_audit.csv",index=False)
+    return b,q
+
 def main():
     DEST.mkdir(parents=True,exist_ok=True)
     parts=gpd.read_file(DEST/"intersections.geojson")
@@ -84,8 +120,11 @@ def main():
         with rasterio.open(path) as src:
             meta=dict(url=URL,archive_sha256=digest.hexdigest(),member=names[0],shape=src.shape,transform=list(src.transform),crs=src.crs.to_wkt(),nodata=src.nodata,dtype=src.dtypes[0],unit="persons per native cell",epoch=2020,source_crop_run=46786755986)
             (DEST/"rbfst_population_manifest.json").write_text(json.dumps(meta,indent=2))
-        b=extract(path,basins).rename(columns={"region_id":"basin"})
-        p=extract(path,parts).rename(columns={"region_id":"intersection_id"})
+        with rasterio.open(path) as src:
+            basins_projected,parts_projected=projected_partition(basins,parts,src.crs)
+        b=extract(path,basins_projected).rename(columns={"region_id":"basin"})
+        p=extract(path,parts_projected).rename(columns={"region_id":"intersection_id"})
+        parts=parts_projected
     p=p.merge(parts.drop(columns="geometry")[["intersection_id","basin","country","admin_code"]],on="intersection_id",validate="one_to_one")
     b["population_parts_reported"]=b.basin.map(p.groupby("basin").population_reported.sum(min_count=1))
     b["population_closure_difference"]=b.population_parts_reported-b.population_reported
