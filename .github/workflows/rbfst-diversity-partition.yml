@@ -1,0 +1,33 @@
+name: RBFST diversity partition
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - python/rbfst_diversity_partition.py
+      - .github/workflows/rbfst-diversity-partition.yml
+permissions:
+  contents: read
+  actions: read
+jobs:
+  characterize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      MAPSPAM_DEST: results/food_typology_all_crops
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install geopandas shapely requests rasterio exactextract pandas numpy
+      - uses: actions/download-artifact@v4
+        with:
+          name: mapspam-all-crops
+          run-id: 46786755986
+          github-token: ${{ github.token }}
+          path: results/food_typology_all_crops
+      - run: python python/rbfst_diversity_partition.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rbfst-diversity-partition
+          path: results/food_typology_all_crops/rbfst_diversity_*
