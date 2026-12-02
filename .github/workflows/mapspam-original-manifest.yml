@@ -1,0 +1,27 @@
+name: MapSPAM original release discovery
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/mapspam-original-manifest.yml
+      - python/audit_mapspam_original_manifest.py
+permissions:
+  contents: read
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      MAPSPAM_DEST: results/mapspam_original_audit
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests geopandas pandas numpy rasterio exactextract shapely
+      - run: python python/audit_mapspam_original_manifest.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-release-manifest
+          path: results/mapspam_original_audit/
