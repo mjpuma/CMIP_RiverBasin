@@ -7,7 +7,7 @@ import numpy as np
 import requests,rasterio
 from shapely import make_valid
 from shapely.ops import unary_union
-from food_production import BASE,CROPS,DEST
+from food_production import BASE,DEST,crop_bands
 from audit_basin_geometries import IDS,OUT
 URL="https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.1/geojson/ne_10m_admin_0_countries.geojson"
 def poly(g):
@@ -60,17 +60,19 @@ def main():
     records=[]
     weight_cache={}
     geometry_audit=[]
+    expected=None
     from rasterio.windows import from_bounds,Window,bounds
     for v,t in [("production","all"),("harvested_area","all"),("production","irrigated")]:
         with rasterio.open(BASE+f"spam2020-{v}-{t}.tif") as src:
-            for crop,code in CROPS.items():
-                bands=[i+1 for i,d in enumerate(src.descriptions) if d and (code in d.lower() or crop in d.lower())]
-                assert len(bands)==1
+            bands=crop_bands(src)
+            if expected is None:expected=set(bands)
+            assert set(bands)==expected
+            for crop,band in bands.items():
                 for k,group in g.groupby("basin"):
                     basin=gpd.read_file(OUT/(k+".geojson")).geometry.iloc[0]
                     w=from_bounds(*basin.bounds,transform=src.transform).round_offsets().round_lengths()
                     w=Window(w.col_off-2,w.row_off-2,w.width+4,w.height+4).intersection(Window(0,0,src.width,src.height))
-                    a=src.read(bands[0],window=w,masked=True).astype("float64")
+                    a=src.read(band,window=w,masked=True).astype("float64")
                     a=np.asarray(a.filled(np.nan),dtype=np.float64)
                     a[(~np.isfinite(a)) | (a < -1e30)]=np.nan
                     assert np.all(a[np.isfinite(a)]>=0)
@@ -132,7 +134,8 @@ def main():
     prior=pd.read_csv(DEST/"production.csv")
     sums=d.groupby(["basin","crop","variable","technology"],as_index=False).value.sum(min_count=1)
     check=prior.merge(sums,on=["basin","crop","variable","technology"],suffixes=("_basin","_parts"))
-    assert len(check)==144
+    assert len(check)==(len(IDS)-1)*len(expected)*3
+    assert len(prior)==len(check) and not prior.duplicated(['basin','crop','variable','technology']).any()
     check["difference"]=check.value_parts-check.value_basin
     check.to_csv(DEST/"crop_closure.csv",index=False)
     check["relative_difference"]=check.difference/check.value_basin.replace(0,np.nan)
