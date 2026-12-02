@@ -83,6 +83,20 @@ def main():
                 residual=np.abs(p[valid]-h[valid]*y[valid]*scale)
                 row[label+"_absolute_residual_t"]=float(np.dot(residual,weights[valid]))
                 row[label+"_compared_production_t"]=float(np.dot(p[valid],weights[valid]))
+            # Release readme explicitly specifies yield in kg/ha.
+            # Test nearest-integer and truncation hypotheses independently;
+            # implied area is diagnostic, not a reconstructed observation.
+            zero=(p>0)&(h==0)
+            test=zero&(y>0)&np.isfinite(y)
+            implied=1000*p[test]/y[test]
+            row["rounding_testable_cells"]=int(test.sum())
+            row["rounding_untestable_cells"]=int((zero&~test).sum())
+            row["rounding_nearest_ha_compatible_cells"]=int((implied<=0.5).sum())
+            row["rounding_truncate_ha_compatible_cells"]=int((implied<1).sum())
+            row["rounding_nearest_ha_incompatible_t"]=float(np.dot(p[test][implied>0.5],weights[test][implied>0.5]))
+            row["rounding_untestable_t"]=float(np.dot(p[zero&~test],weights[zero&~test]))
+            row["implied_area_max_ha"]=float(implied.max()) if implied.size else None
+            row["implied_area_median_ha"]=float(np.median(implied)) if implied.size else None
             rows.append(row)
         print(k,"crop categories",len(ref.descriptions),"agricultural cells",int(agricultural.sum()),flush=True)
     d=pd.DataFrame(rows)
@@ -95,6 +109,10 @@ def main():
     summary["missing_area_production_fraction"]=summary.positive_p_missing_h_production_t/summary.total_production_t
     summary.to_csv(DEST/"mapspam_discrepancy_mass_summary.csv")
     print(summary.to_string(),flush=True)
+    rc=["rounding_testable_cells","rounding_untestable_cells","rounding_nearest_ha_compatible_cells","rounding_truncate_ha_compatible_cells","rounding_nearest_ha_incompatible_t","rounding_untestable_t"]
+    rounding=d.groupby("basin")[rc].sum()
+    rounding.to_csv(DEST/"mapspam_rounding_hypothesis.csv")
+    print(rounding.to_string(),flush=True)
     (DEST/"mapspam_support_manifest.json").write_text(json.dumps(dict(sources=[s.name for s in sources],nodata=[s.nodata for s in sources],bands=ref.descriptions,interpretation="Mask patterns are diagnostic evidence only; absent values are not automatically structural zeros."),indent=2))
     for s in sources:s.close()
 if __name__=="__main__":main()
