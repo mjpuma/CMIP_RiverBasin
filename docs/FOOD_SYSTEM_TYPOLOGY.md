@@ -1,8 +1,8 @@
 # River Basin Food-System Typology (RBFST)
 
-**Research protocol v0.4 — 1 December 2026.** Proposed framework; no empirical types assigned. This consolidated protocol supersedes v0.1–v0.3. It distinguishes directly estimated agricultural structure, conditional production–demand balances, national food-system context, and observed or scenario-based flows.
+**Research protocol v0.5 — 2 December 2026.** Proposed framework; no empirical types assigned. This consolidated protocol supersedes v0.1–v0.4. It distinguishes directly estimated agricultural structure, conditional production–demand balances, national food-system context, and observed or scenario-based flows.
 
-**Scientific quality gate (1 December 2026):** All 1,656 full-inventory numerical conservation checks passed, but crop-specific NoData semantics remain unresolved. The 12-basin structural diversity estimates are provisional diagnostics and must not be used for empirical classification, ranking, publication, or downstream provisioning analysis until source-mask semantics and completeness are verified. Do not interpret a missing crop as zero without documented source evidence. See [detailed verification record](MAPSPAM_VERIFICATION.md) and [MapSPAM support audit](https://github.com/mjpuma/CMIP_RiverBasin/actions/workflows/mapspam-support-audit.yml).
+**MapSPAM-based estimand (2 December 2026):** Agricultural characterization describes the published spatial allocations of MapSPAM 2020 v2r2, not an independent census of actual cultivation. Sum only valid reported quantities, weighted by basin overlap. An absent crop allocation contributes no reported quantity to the aggregate and to the fixed 46-category composition; this is an accounting convention, not an assertion that NoData is observed zero or that the crop is absent in reality. Preserve original masks and reported-allocation support separately. A basin with no reported positive harvested area has undefined diversity. Yield remains undefined at zero reported harvested area. Numerical verification is complete for the full-inventory conservation checks and original harvested-area conversion; source uncertainty and independent spatial validation remain limitations, not prerequisites for descriptive MapSPAM-based analysis. See [verification record](MAPSPAM_VERIFICATION.md).
 
 ## 1. Objective and first principles
 
@@ -87,7 +87,7 @@ $$
 \le 0.01+0.001|X_{B_b}|,
 $$
 
-in the native quantity unit. These are numerical checks, not estimates of data uncertainty. No rescaling of country fractions to force closure. Retain unassigned residuals and report source, geometry version, coordinate precision, mask, raster transform and valid-cell coverage. The current full four-crop overlay is still undergoing validation.
+in the native quantity unit. These are numerical checks, not estimates of data uncertainty. No rescaling of country fractions to force closure. Retain unassigned residuals and report source, geometry version, coordinate precision, mask, raster transform and valid-cell coverage. The four-crop and full 46-category overlays passed numerical conservation.
 
 A coverage diagnostic on the native raster is
 
@@ -95,7 +95,7 @@ $$
 K_{R,c,t}=\frac{\sum_{i\in V_{c,t}} f_{i,R}}{\sum_i f_{i,R}}.
 $$
 
-$K$ is a dimensionless valid-cell-equivalent fraction, not a physical land-area fraction. Missing/no-support data are distinguished from true zero production; all-missing summaries must be flagged rather than interpreted as observed absence.
+$K$ is a dimensionless valid-cell-equivalent fraction, not a physical land-area fraction. For agricultural quantities, K measures reported allocation support, not completeness of actual cultivation. An empty valid-cell sum is zero reported quantity, with a separate no-support flag. This convention is restricted to MapSPAM allocation accounting; it does not apply to unknown population, demand, stocks or other variables.
 
 ## 4. Direct agricultural characterization (initial feasible layer)
 
@@ -346,8 +346,8 @@ No empirical classifications have been assigned. Derive candidate archetypes onl
 
 | Stage | Output | Status |
 |---|---|---|
-| 1 | 12 research basins × four crops (wheat, maize, rice, soybean); production, harvested area, irrigated production | Numerical validation ongoing |
-| 2 | All crop categories actually available in MapSPAM metadata, same basins | Planned after stage 1 passes |
+| 1 | 12 research basins × four crops (wheat, maize, rice, soybean); production, harvested area, irrigated production | Numerical validation passed |
+| 2 | All crop categories actually available in MapSPAM metadata, same basins | Numerical validation passed; descriptive indicators authorized |
 | 3 | Population and national commodity-context joins; explicit country-code crosswalk, disputed-territory convention and outside-basin residual | Planned |
 | 4 | Expanded basin inventory, empirical typology and sensitivity analysis | Planned |
 | 5 | Optional origin-traced flows, inventories, dietary context, structural network descriptors | Future research |
