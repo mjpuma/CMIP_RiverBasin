@@ -21,7 +21,14 @@ def main():
     # Match by crop identity, never by positional band number.
     for name,s in zip(fields,sources):
         assert len(set(s.descriptions))==s.count and set(s.descriptions)==set(ref.descriptions),(name,"crop identity mismatch")
-        assert s.crs==ref.crs and s.transform==ref.transform and s.shape==ref.shape,(name,"grid mismatch; inspect metadata before comparing cells")
+        assert s.crs==ref.crs and s.shape==ref.shape,(name,"CRS or dimensions mismatch")
+        # Compare all four outer pixel corners. For affine grids this bounds
+        # component-wise displacement at every corresponding interior pixel.
+        corners=[(0,0),(ref.width,0),(0,ref.height),(ref.width,ref.height)]
+        delta=max(abs(a-b) for ij in corners for a,b in zip(s.transform*ij,ref.transform*ij))
+        assert ref.crs.to_epsg()==4326 and delta<=1e-6,(name,"grid displacement exceeds 1e-6 degrees",delta)
+        print(name,"maximum grid corner coordinate difference (degrees)",delta,flush=True)
+        # Same row/column identity; no reprojection, interpolation or resampling.
     rows=[]
     for k in IDS:
         if k=="yenisei":continue
