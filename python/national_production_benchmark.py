@@ -37,12 +37,17 @@ def main():
     cv.columns=["iso3","psd_country_code"]
     cv.iso3=cv.iso3.astype("string").str.strip()
     cv.psd_country_code=cv.psd_country_code.astype("string").str.strip()
-    cv=cv.loc[cv.iso3.str.fullmatch("[A-Z]{3}",na=False)&cv.psd_country_code.str.fullmatch("[A-Z0-9]{2,4}",na=False)]
+    cv=cv.loc[cv.iso3.str.fullmatch("[A-Z]{3}",na=False)&cv.psd_country_code.str.fullmatch("[A-Z0-9]{2,3}",na=False)]
     cv=cv.drop_duplicates()
     # Never choose between ambiguous SHEAF crosswalk matches.
     duplicated_iso=set(cv.loc[cv.iso3.duplicated(False),"iso3"])
     cv=cv.loc[~cv.iso3.isin(duplicated_iso)].copy()
     assert cv.iso3.is_unique
+    # A few legacy table rows reuse USDA identifiers (e.g. 'MO').
+    # Exclude ambiguous codes outright, never assign a model-country silently.
+    duplicates=set(cv.loc[cv.psd_country_code.duplicated(False),"psd_country_code"])
+    cv=cv.loc[~cv.psd_country_code.isin(duplicates)].copy()
+    assert cv.psd_country_code.is_unique
     p=p.merge(cv.rename(columns={"psd_country_code":"Country_Code"}),on="Country_Code",how="left",validate="many_to_one")
     # Reject ambiguous PSD codes mapping to multiple ISO3; do not duplicate totals.
     mapping_counts=p.dropna(subset=["iso3"]).groupby("Country_Code").iso3.nunique()
