@@ -125,6 +125,27 @@ $$
 
 $HHI^H$ is dimensionless (from $1/|\mathcal C|$ to 1 when total harvested area is positive); $D^H$ is the effective number of equally represented crop categories. Report the crop universe and avoid comparing indices calculated over inconsistent sets. Production-mass shares can be reported separately, but cross-crop wet-mass comparisons do not represent nutritional importance.
 
+### 4.1 Within- and between-jurisdiction crop diversity
+
+Partition each basin into nonoverlapping basin–country intersections, including the unassigned geographic residual. For each positive-area intersection let $H_r=\sum_c H_{r,c}$, $w_r=H_r/\sum_s H_s$, and $p_{r,c}=H_{r,c}/H_r$, using the fixed 46-category MapSPAM accounting universe. Exclude zero-area units from the weighted mean (their local diversity is undefined). Define $\bar p_c=\sum_r w_r p_{r,c}$. The order-two Hill partition is
+
+$
+D_\alpha=\left(\sum_r w_r\sum_c p_{r,c}^2\right)^{-1},\quad
+D_\gamma=\left(\sum_c\bar p_c^2\right)^{-1},\quad
+D_\beta=D_\gamma/D_\alpha.
+$
+
+Alpha is the inverse weighted mean local concentration, not the arithmetic mean of local effective crop counts. Gamma is pooled basin diversity. Beta measures compositional differentiation, not independently functioning supply regions. For unequal weights it depends on both composition and relative harvested area; it equals one for identical local crop shares and need not equal the jurisdiction count for disjoint crops.
+
+The additive concentration identity provides a direct interpretation and numerical test:
+
+$
+D_\alpha^{-1}-D_\gamma^{-1}
+=\sum_r w_r\sum_c(p_{r,c}-\bar p_c)^2\geq0.
+$
+
+Report each jurisdiction's harvested-area weight, local diversity, dominant crop and contribution to the right-hand side. Retain the geographic residual in the primary calculation and report an assigned-only sensitivity. A basin without positive reported harvested area has undefined diversity. Compare pooled gamma against independently extracted basin totals, subject to numerical closure tolerance. Validate identical compositions, disjoint compositions, unequal weights and zero-area units with synthetic cases. This is a jurisdiction-scale descriptive partition, not within-field biodiversity, an independent climate-risk measure, trade connectivity or resilience. Subbasin and regular-grid partitions may be assessed later because spatial partition choice affects alpha and beta.
+
 With a documented primary-product energy conversion $e_c$ (kcal kg⁻¹), potential gross crop energy production is
 
 $$
