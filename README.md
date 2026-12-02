@@ -53,6 +53,8 @@ The [harmonized workflow](https://github.com/mjpuma/CMIP_RiverBasin/actions/work
 
 ## Agricultural characterization status
 
+**Scientific quality gate (1 December 2026):** All 1,656 full-inventory numerical conservation checks passed, but crop-specific NoData semantics remain unresolved. The 12-basin structural diversity estimates are provisional diagnostics and must not be used for empirical classification, ranking, publication, or downstream provisioning analysis until source-mask semantics and completeness are verified. Do not interpret a missing crop as zero without documented source evidence. See [MapSPAM support audit](https://github.com/mjpuma/CMIP_RiverBasin/actions/workflows/mapspam-support-audit.yml).
+
 MapSPAM 2020 v2r2 provides wheat, maize, rice and soybean production, harvested area and irrigated production. Earlier pilot totals were invalidated by raster fill-value contamination. Explicit masking and nonnegative checks are implemented; the corrected country overlay is pending validation. Report yields as production divided by harvested area (t/ha) and irrigation dependence as irrigated production divided by total production, not irrigated area share. Missing coverage is not evidence of zero production. No empirical typology classification is claimed yet.
 
 ## 1. Scientific objectives
