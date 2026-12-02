@@ -15,15 +15,38 @@ def extract(path,g):
         assert abs(src.transform.a-1000)<1e-6 and abs(src.transform.e+1000)<1e-6
         assert src.nodata==-200,src.nodata
         q=g.to_crs(src.crs)
-        assert q.is_valid.all() and not q.is_empty.any(), 'Invalid projected geometry; inspect before extraction'
-        result=exact_extract(RasterioRasterSource(src),q,["sum","count","min"],include_cols=["region_id"],output="pandas")
+        # Projection can introduce self-intersections in tiny boundary slivers.
+        # Repair in the target CRS and quantify area changes before extraction.
+        from shapely import make_valid
+        from shapely.validation import explain_validity
+        from basin_country_overlay import poly
+        before=q.geometry.area.to_numpy()
+        invalid=q.loc[~q.is_valid]
+        print("Projected invalid geometries:",[(z.region_id,explain_validity(z.geometry)) for _,z in invalid.iterrows()],flush=True)
+        q.geometry=q.geometry.map(lambda geom:poly(make_valid(geom)) if not geom.is_valid else geom)
+        after=q.geometry.area.to_numpy()
+        delta=np.abs(after-before)
+        audit=pd.DataFrame(dict(region_id=q.region_id,projected_area_before_m2=before,projected_area_after_m2=after,absolute_change_m2=delta))
+        audit.to_csv(DEST/("rbfst_projection_repair_"+("basins" if len(q)==12 else "intersections")+".csv"),index=False)
+        assert np.all(delta<=np.maximum(1.0,1e-6*np.abs(before))),"Projected repair changes polygon area materially"
+        assert q.is_valid.all(), "Invalid geometry after projected repair"
+        # A collapsed zero-area residual is retained as an explicit zero-footprint row;
+        # nontrivial empty polygons are forbidden.
+        empty=q.is_empty
+        assert np.all(before[empty.to_numpy()]<=1.0),"Nontrivial polygon collapsed"
+        if empty.any():
+            print("Collapsed sub-square-metre geometries:",q.loc[empty,"region_id"].tolist(),flush=True)
+        nonempty=q.loc[~empty].copy()
+        result=exact_extract(RasterioRasterSource(src),nonempty,["sum","count","min"],include_cols=["region_id"],output="pandas")
+        if empty.any():
+            result=pd.concat([result,pd.DataFrame({"region_id":q.loc[empty,"region_id"],"sum":0.0,"count":0.0,"min":np.nan})],ignore_index=True)
         assert (result["count"]>=0).all()
         assert (result.loc[result["count"]>0,"min"]>=0).all()
         result["population_reported"]=result["sum"].where(result["count"]>0)
         result["valid_cell_equivalents"]=result["count"]
         result["polygon_area_km2"]=q.set_index("region_id").geometry.area.reindex(result.region_id).to_numpy()/1e6
-        result["valid_area_fraction"]=result["count"]/result["polygon_area_km2"]
-        assert (result.valid_area_fraction<=1.001).all()
+        result["valid_area_fraction"]=result["count"]/result["polygon_area_km2"].where(result["polygon_area_km2"]>0)
+        assert (result.valid_area_fraction.dropna()<=1.001).all()
         return result.drop(columns=["sum","count","min"])
 def main():
     DEST.mkdir(parents=True,exist_ok=True)
