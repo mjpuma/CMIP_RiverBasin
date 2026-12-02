@@ -60,12 +60,41 @@ def main():
                 row[name+"_nodata_cells"]=int((~np.isfinite(v)).sum())
                 row[name+"_nodata_on_agricultural_cells"]=int((~np.isfinite(v)&agricultural).sum())
             row.update(positive_production_without_area=int(((p>0)&(~np.isfinite(h)|(h<=0))).sum()),positive_area_without_production=int(((h>0)&~np.isfinite(p)).sum()),positive_irrigated_without_total=int(((ir>0)&(~np.isfinite(p)|(p<=0))).sum()),all_extensive_nodata=bool(not np.any(np.isfinite(a)|np.isfinite(h)|np.isfinite(p))))
+            # Separate explicit zero area from missing area and quantify mass,
+            # not just the number of affected crop-cell combinations.
+            total=float(np.dot(np.nan_to_num(p,nan=0),weights))
+            row["total_production_t"]=total
+            for label,mask in [
+                ("positive_p_zero_h",(p>0)&(h==0)),
+                ("positive_p_missing_h",(p>0)&~np.isfinite(h)),
+                ("positive_h_zero_p",(h>0)&(p==0)),
+                ("positive_p_zero_physical",(p>0)&(a==0)),
+                ("positive_p_missing_physical",(p>0)&~np.isfinite(a)),
+            ]:
+                row[label+"_cells"]=int(mask.sum())
+                row[label+"_production_t"]=float(np.dot(np.nan_to_num(p[mask],nan=0),weights[mask]))
+                row[label+"_production_fraction"]=row[label+"_production_t"]/total if total>0 else np.nan
+                row[label+"_harvested_ha"]=float(np.dot(np.nan_to_num(h[mask],nan=0),weights[mask]))
+                row[label+"_max_cell_production_t"]=float(np.max(p[mask],initial=0))
+            valid=(p>=0)&(h>0)&(y>=0)
+            # Yield unit must be confirmed independently before interpreting
+            # these alternative identity residuals.
+            for scale,label in [(1,"yield_t_ha"),(.001,"yield_kg_ha")]:
+                residual=np.abs(p[valid]-h[valid]*y[valid]*scale)
+                row[label+"_absolute_residual_t"]=float(np.dot(residual,weights[valid]))
+                row[label+"_compared_production_t"]=float(np.dot(p[valid],weights[valid]))
             rows.append(row)
         print(k,"crop categories",len(ref.descriptions),"agricultural cells",int(agricultural.sum()),flush=True)
     d=pd.DataFrame(rows)
     assert len(d)==552
     d.to_csv(DEST/"mapspam_support_audit.csv",index=False)
     print(d.groupby("basin")[["all_extensive_nodata","positive_production_without_area","positive_area_without_production","positive_irrigated_without_total"]].sum().to_string(),flush=True)
+    cols=["total_production_t","positive_p_zero_h_production_t","positive_p_missing_h_production_t","positive_p_zero_h_cells","positive_p_missing_h_cells"]
+    summary=d.groupby("basin")[cols].sum()
+    summary["zero_area_production_fraction"]=summary.positive_p_zero_h_production_t/summary.total_production_t
+    summary["missing_area_production_fraction"]=summary.positive_p_missing_h_production_t/summary.total_production_t
+    summary.to_csv(DEST/"mapspam_discrepancy_mass_summary.csv")
+    print(summary.to_string(),flush=True)
     (DEST/"mapspam_support_manifest.json").write_text(json.dumps(dict(sources=[s.name for s in sources],nodata=[s.nodata for s in sources],bands=ref.descriptions,interpretation="Mask patterns are diagnostic evidence only; absent values are not automatically structural zeros."),indent=2))
     for s in sources:s.close()
 if __name__=="__main__":main()
