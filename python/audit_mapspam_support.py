@@ -15,7 +15,13 @@ def main():
     fields=["physical_area-all","harvested_area-all","production-all","yield-all","production-irrigated"]
     sources=[rasterio.open(BASE+"spam2020-"+f+".tif") for f in fields]
     ref=sources[0]
-    assert all(s.crs==ref.crs and s.transform==ref.transform and s.shape==ref.shape and s.descriptions==ref.descriptions for s in sources)
+    metadata=[dict(name=name,url=s.name,crs=str(s.crs),transform=list(s.transform),shape=list(s.shape),bands=list(s.descriptions),nodata=s.nodata) for name,s in zip(fields,sources)]
+    (DEST/"source_metadata.json").write_text(json.dumps(metadata,indent=2))
+    print(json.dumps(metadata,indent=2),flush=True)
+    # Match by crop identity, never by positional band number.
+    for name,s in zip(fields,sources):
+        assert len(set(s.descriptions))==s.count and set(s.descriptions)==set(ref.descriptions),(name,"crop identity mismatch")
+        assert s.crs==ref.crs and s.transform==ref.transform and s.shape==ref.shape,(name,"grid mismatch; inspect metadata before comparing cells")
     rows=[]
     for k in IDS:
         if k=="yenisei":continue
@@ -31,7 +37,7 @@ def main():
         weights=f[inside]
         arrays={}
         for name,s in zip(fields,sources):
-            a=s.read(window=w,masked=True).astype("float64").filled(np.nan).reshape(s.count,-1)[:,inside]
+            a=s.read(indexes=[s.descriptions.index(c)+1 for c in ref.descriptions],window=w,masked=True).astype("float64").filled(np.nan).reshape(s.count,-1)[:,inside]
             a[(~np.isfinite(a))|(a < -1e30)]=np.nan
             assert np.all(a[np.isfinite(a)]>=0)
             arrays[name]=a
