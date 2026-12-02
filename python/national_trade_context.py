@@ -11,6 +11,7 @@ import numpy as np,pandas as pd
 ROOT=Path(os.environ.get("MAPSPAM_DEST","results/food_typology_all_crops"))
 OUT=ROOT/"national_trade_bridge"
 BASE="https://raw.githubusercontent.com/mjpuma/sheaf-model/main/data/faostat_network/"
+FSC="https://raw.githubusercontent.com/mjpuma/FoodShockCascadeModel/master/outputs/export_for_partners/country_lookup_ISO3_FAO.csv"
 CROPS={"wheat":"Wheat","maize":"Maize","rice":"Rice"}
 def clean_iso(x):
     v=str(x).strip().upper()
@@ -39,6 +40,27 @@ def main():
     # SHEAF-documented limited aliases.
     name.update({"China (mainland)":"CHN","Cote dIvoire":"CIV","Taiwan":"TWN"})
     fao.update({41:"CHN",107:"CIV",214:"TWN"})
+    # Source-specific supplemental adapter; SHEAF's mapping stays immutable.
+    fsc_path=OUT/"foodshock_country_lookup_ISO3_FAO.csv"
+    urlretrieve(FSC,fsc_path)
+    fsc=pd.read_csv(fsc_path,dtype={"fao_code":"Int64","iso3":"string","m49":"string"})
+    fsc["iso3"]=fsc.iso3.map(clean_iso)
+    assert not fsc.duplicated(["fao_code"]).any(), "Ambiguous FSC FAOSTAT code"
+    fscmap={int(row.fao_code):row.iso3 for _,row in fsc.dropna(subset=["fao_code","iso3"]).iterrows()}
+    conflicts={str(k):{"sheaf_iso3":v,"fsc_iso3":fscmap[k]} for k,v in fao.items()
+               if k in fscmap and fscmap[k]!=v}
+    rescued={k:v for k,v in fscmap.items() if k not in fao}
+    assert fscmap.get(276)=="SDN", "Expected Sudan FAOSTAT code 276"
+    assert fsc.loc[fsc.iso3.eq("DEU"),"fao_code"].eq(79).any()
+    assert fsc.loc[fsc.iso3.eq("DEU"),"m49"].astype(str).eq("276").any()
+    (OUT/"crosswalk_compatibility_audit.json").write_text(json.dumps(dict(
+        sheaf_mapping_unchanged=True,
+        supplementary_mapping=FSC,
+        imported_fsc_rows=int(len(fsc)),sheaf_fsc_conflicts=conflicts,
+        supplemental_codes_eligible=rescued,
+        critical_disambiguation="FAOSTAT 276: Sudan (SDN); M49 276: Germany (DEU)",
+        interpretation="Source-specific adapters; preserve all conflicts; never silently harmonize."
+    ),indent=2))
     # Explicitly flag any source mapping conflicts and preserve original keys.
     assert src["iso3_clean"].dropna().map(clean_iso).notna().all()
     src=src[(src.variable=="production") & (src.crop.isin(CROPS))].copy()
@@ -51,7 +73,10 @@ def main():
         values=matrix.apply(pd.to_numeric,errors="raise")
         assert values.notna().all().all() and (values.to_numpy()>=0).all()
         exporter=matrix.index.to_series().map(name)
-        importer=pd.Series([fao.get(int(s)) if str(s).isdigit() else None for s in matrix.columns],index=matrix.columns)
+        importer=pd.Series([fao.get(int(s),rescued.get(int(s))) if str(s).isdigit() else None for s in matrix.columns],index=matrix.columns)
+        importer_source=pd.Series(["sheaf_fixed" if str(c).isdigit() and int(c) in fao else
+                                   "foodshock_supplement" if str(c).isdigit() and int(c) in rescued else
+                                   "unmapped" for c in matrix.columns],index=matrix.columns)
         # Existing country conversion contains historical entities and possible
         # ambiguities. Do not silently aggregate unmapped nodes into a nation.
         known_exp=exporter.notna()
@@ -83,6 +108,8 @@ def main():
         bilateral["crop"]=crop
         bilateral.to_csv(OUT/f"{crop}_mapped_bilateral_network.csv",index=False)
         audit.append(dict(crop=crop,matrix_exporter_nodes=int(len(matrix)),matrix_importer_nodes=int(len(matrix.columns)),
+             importer_code_sources={str(k):int(v) for k,v in importer_source.value_counts().items()},
+             supplementary_importer_codes={str(c):importer[c] for c in matrix.columns if importer_source[c]=="foodshock_supplement"},
              unmatched_exporter_labels=sorted(map(str,matrix.index[~known_exp.values])),
              unmatched_importer_codes=sorted(map(str,matrix.columns[~known_imp.values])),
              eligible_country_intersections=int(q.join_iso3.notna().sum()),
