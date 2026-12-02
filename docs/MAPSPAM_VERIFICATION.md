@@ -1,0 +1,39 @@
+# MapSPAM 2020 v2r2 verification record
+
+**2 December 2026 — ongoing.** The numerical extraction is validated; scientific interpretation of absent crop allocations remains gated. This record separates observed findings from hypotheses.
+
+## Verified numerical evidence
+
+| Test | Evidence | Finding |
+|---|---|---|
+| Four-crop conservation | [Run 46751697872](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46751697872) | 144/144 passed |
+| Full crop inventory conservation | [Run 46786755986](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46786755986) | 1,656/1,656 passed |
+| Grid and mask audit | [Run 46812794138](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46812794138) | 46 bands, EPSG:4326, 2160 × 4320; maximum coordinate discrepancy 2.6174e-7 degrees; no positive production with missing harvested area |
+| Discrepancy mass | [Run 46814175155](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46814175155) | Production with explicitly zero harvested area accounts for less than 0.016% of basin total production mass in each of 12 basins |
+| Original release documentation | [Run 46816765591](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46816765591) | Readme dated 22 April 2026 retrieved; yield kg/ha. Production CSV archive access failed; harvested-area CSV signature verified only |
+| Rounding diagnostic | [Run 46863606211](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46863606211) | All affected crop-cell combinations testable and compatible with implied area at most 0.5 ha; zero exceptions |
+| Upstream code discovery | [Run 46887002003](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46887002003) | Related mapspamc code located; exact global production implementation not established |
+
+For positive production P (tonnes), positive yield Y (kg/ha) and reported harvested area zero:
+
+$$
+H^{implied}=1000P/Y.
+$$
+
+All tested cases satisfy the nearest-whole-hectare rounding interval. This supports rounding but does not uniquely identify the generating operation: truncation is also compatible. No areas are reconstructed or substituted. Basin aggregate mass fractions do not guarantee small crop-specific error.
+
+## Upstream source evidence
+
+The inspected [mapspamc combine_results.R](https://github.com/michielvandijk/mapspamc/blob/50fad9414dada455d1097d091b1a2c9dec0056cb/R/combine_results.R) filters harvested area with `filter(ha > cut)`, default cut 0.0001 ha. The [create_all_tif.R](https://github.com/michielvandijk/mapspamc/blob/50fad9414dada455d1097d091b1a2c9dec0056cb/R/create_all_tif.R) generates maps for allocated crop/system combinations. The [create_tif helper in utils.r](https://github.com/michielvandijk/mapspamc/blob/50fad9414dada455d1097d091b1a2c9dec0056cb/R/utils.r) left-joins crop-specific allocations onto the grid, so unmatched rows become NA before rasterization. This is a verified mechanism in the inspected related model, not proof that the global v2r2 release used the identical implementation or cutoff.
+
+The [CGIAR conversion recipe](https://github.com/CGIAR-Climate-Data-Hub/cdh-data-pipeline/blob/main/recipes/mapspam.py) specifies Dataverse DOI 10.7910/DVN/SWPENT version 6.0, 46 crops and original single-band GeoTIFF archives. The [COG writer](https://github.com/CGIAR-Climate-Data-Hub/cdh-data-pipeline/blob/main/src/cdh_data_pipeline/cog.py) copies source band arrays using rasterio read/write and inherits the first source profile (including NoData). It does not explicitly replace missing values with zero. This is evidence from inspected current code, not a byte-for-byte verification of the published conversion run; differing per-band masks or sentinels must still be tested.
+
+## Acceptance criteria
+
+1. Compare actual original release rasters to COG native-resolution values and validity masks by crop, checking dimensions, CRS, grid corners, NoData, archive names and checksums. No interpolation.
+2. Establish whether NoData represents no modeled allocation on a documented model domain, and distinguish unavailable inputs/unsolved regions. A sparse modeled allocation is not evidence of true absence on the ground.
+3. Reconcile national totals against matched source statistics using the correct commodity grouping, reporting reference period and administrative boundary conventions. FAOSTAT comparison is a consistency test, not independent ground truth if used by SPAM.
+4. Retain source values; if sparse allocation is verified, encode derived modeled zeros separately from unknown values, with provenance and explicit domain support. Yield remains undefined for zero harvested area.
+5. Recompute diversity with a fixed 46-category universe and document uncertainty and sensitivity. Do not reinstate prior rankings until these gates are met.
+
+Current blockers: original production CSV returned non-ZIP content; original global model post-processing version not identified; national reconciliation not completed. Existing structural indicators remain provisional. No imputation authorized.
