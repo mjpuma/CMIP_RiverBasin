@@ -2,6 +2,8 @@
 
 **Research protocol v0.4 — 1 December 2026.** Proposed framework; no empirical types assigned. This consolidated protocol supersedes v0.1–v0.3. It distinguishes directly estimated agricultural structure, conditional production–demand balances, national food-system context, and observed or scenario-based flows.
 
+**Scientific quality gate (1 December 2026):** All 1,656 full-inventory numerical conservation checks passed, but crop-specific NoData semantics remain unresolved. The 12-basin structural diversity estimates are provisional diagnostics and must not be used for empirical classification, ranking, publication, or downstream provisioning analysis until source-mask semantics and completeness are verified. Do not interpret a missing crop as zero without documented source evidence. See [MapSPAM support audit](https://github.com/mjpuma/CMIP_RiverBasin/actions/workflows/mapspam-support-audit.yml).
+
 ## 1. Objective and first principles
 
 A river basin is a hydrologically defined spatial unit, not necessarily a closed food economy. Agricultural production occurs within its boundaries, but consumption, storage, trade, processing and institutional access may extend beyond them. A transboundary basin participates in multiple national food systems.
