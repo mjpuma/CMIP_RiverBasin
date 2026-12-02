@@ -1,6 +1,6 @@
 # <p align="center"><img src="assets/cmip_river_basin_logo.png" alt="CMIP River Basin logo: watershed, river network and climate model globe" width="720"></p>
 
-**Research framework:** The [River Basin Food-System Typology (RBFST)](docs/FOOD_SYSTEM_TYPOLOGY.md) is the primary proposed scientific contribution. Cross-generational CMIP analysis is its first application. The typology is developed independently of climate results; empirical classification is pending.
+**Related research:** The [River Basin Food-System Typology (RBFST)](docs/FOOD_SYSTEM_TYPOLOGY.md) is a distinct but interoperable food-system analysis, currently colocated pending repository separation. Its initial 12-basin results, statistics, atlas review, limitations and migration priorities are documented in the [RBFST pilot results report](docs/RBFST_PILOT_RESULTS_REPORT.md). Empirical food-system classification remains pending.
 
 # CMIP River Basin
 
@@ -8,7 +8,7 @@
 
 This research software extends the original MATLAB CMIP5 river-basin analysis, including the Yenisei application, into a modular Python workflow for extracting, aggregating and comparing climate simulations over hydrologically meaningful regions.
 
-**Status (1 December 2026):** Historical temperature and precipitation extraction has succeeded across CMIP5, CMIP6 and CMIP7. The harmonized 1980–2004 baseline passed for six CMIP5 and six CMIP6 models; CMIP7 matched-family pilots passed for CanESM6-0-MR and UKESM1-3-LL. CMIP7 coverage is preliminary, not a balanced six-family ensemble. Agricultural raster validation is ongoing.
+**Status (1 December 2026):** Historical temperature and precipitation extraction has succeeded across CMIP5, CMIP6 and CMIP7. The harmonized 1980–2004 baseline passed for six CMIP5 and six CMIP6 models; CMIP7 matched-family pilots passed for CanESM6-0-MR and UKESM1-3-LL. CMIP7 coverage is preliminary, not a balanced six-family ensemble. MapSPAM 46-crop overlay and GHS-POP population accounting have now passed numerical conservation checks, and the RBFST pilot atlas has run successfully; see the separate [results report](docs/RBFST_PILOT_RESULTS_REPORT.md).
 
 **Current manuscript priority:** [Focused ERL research plan](docs/ERL_RESEARCH_PLAN.md). Historical food-security-relevant basin evaluation; future projections and food-system modeling are outside the manuscript scope. This plan supersedes broader research objectives below, which describe potential software extensions.
 
