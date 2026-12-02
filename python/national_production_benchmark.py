@@ -64,7 +64,7 @@ def main():
     q=bridge.loc[(bridge.variable=="production") & bridge.crop.isin(["wheat","maize","rice"])].copy()
     assert not q.duplicated(["intersection_id","crop"]).any()
     q["join_iso3"]=q.iso3_clean.where(q.iso3_clean.astype("string").str.fullmatch("[A-Z]{3}",na=False),pd.NA)
-    q=q.merge(p[keep],left_on=["join_iso3","crop"],right_on=["iso3","grain"],how="left",validate="many_to_one")
+    q=q.merge(p.loc[p.iso3.notna(),keep],left_on=["join_iso3","crop"],right_on=["iso3","grain"],how="left",validate="many_to_one")
     q["usda_psd_market_year"]=2020
     q["mapspam_calendar_year"]=2020
     q["commodity_match"]=np.where(q.crop=="rice","not_comparable_paddy_versus_milled",
