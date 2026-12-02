@@ -15,6 +15,7 @@ def extract(path,g):
         assert abs(src.transform.a-1000)<1e-6 and abs(src.transform.e+1000)<1e-6
         assert src.nodata==-200,src.nodata
         q=g.to_crs(src.crs)
+        assert q.is_valid.all() and not q.is_empty.any(), 'Invalid projected geometry; inspect before extraction'
         result=exact_extract(RasterioRasterSource(src),q,["sum","count","min"],include_cols=["region_id"],output="pandas")
         assert (result["count"]>=0).all()
         assert (result.loc[result["count"]>0,"min"]>=0).all()
@@ -28,7 +29,18 @@ def main():
     DEST.mkdir(parents=True,exist_ok=True)
     parts=gpd.read_file(DEST/"intersections.geojson")
     assert parts.intersection_id.is_unique and parts.basin.nunique()==12
-    assert parts.is_valid.all()
+    # Repeat the exact repair used after serialization in basin_country_overlay.
+    from basin_country_overlay import poly
+    from shapely import make_valid
+    from shapely.validation import explain_validity
+    invalid=parts.loc[~parts.is_valid]
+    print("Reloaded invalid intersections:",[(z.intersection_id,explain_validity(z.geometry)) for _,z in invalid.iterrows()],flush=True)
+    parts.geometry=parts.geometry.map(lambda g:poly(make_valid(g)))
+    assert parts.is_valid.all() and not parts.is_empty.any()
+    reference=pd.read_csv(DEST/"intersections.csv").set_index("intersection_id").area_km2
+    repaired=parts.to_crs(6933).set_index("intersection_id").geometry.area/1e6
+    assert set(reference.index)==set(repaired.index)
+    assert np.allclose(reference.reindex(repaired.index),repaired,rtol=1e-8,atol=1e-8),"Repaired partition differs from audited crop geometry"
     basins=gpd.GeoDataFrame(pd.concat([gpd.read_file(OUT/(k+".geojson")) for k in sorted(parts.basin.unique())],ignore_index=True),crs=4326)
     basins["region_id"]=basins.basin
     parts["region_id"]=parts.intersection_id
