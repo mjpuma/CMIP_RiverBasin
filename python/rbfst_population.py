@@ -1,0 +1,80 @@
+"""GHS-POP residential population accounting, native 1 km Mollweide grid."""
+import hashlib,json,zipfile,tempfile
+from pathlib import Path
+import requests,rasterio,numpy as np,pandas as pd,geopandas as gpd
+from exactextract import exact_extract
+from food_production import DEST
+from audit_basin_geometries import OUT
+NAME="GHS_POP_E2020_GLOBE_R2023A_54009_1000_V1_0"
+URL="https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_POP_GLOBE_R2023A/GHS_POP_E2020_GLOBE_R2023A_54009_1000/V1-0/"+NAME+".zip"
+def extract(path,g):
+    from exactextract.raster import RasterioRasterSource
+    with rasterio.open(path) as src:
+        assert src.count==1 and src.crs.is_projected
+        assert "mollweide" in src.crs.to_wkt().lower()
+        assert abs(src.transform.a-1000)<1e-6 and abs(src.transform.e+1000)<1e-6
+        assert src.nodata==-200,src.nodata
+        q=g.to_crs(src.crs)
+        result=exact_extract(RasterioRasterSource(src),q,["sum","count","min"],include_cols=["region_id"],output="pandas")
+        assert (result["count"]>=0).all()
+        assert (result.loc[result["count"]>0,"min"]>=0).all()
+        result["population_reported"]=result["sum"].where(result["count"]>0)
+        result["valid_cell_equivalents"]=result["count"]
+        result["polygon_area_km2"]=q.set_index("region_id").geometry.area.reindex(result.region_id).to_numpy()/1e6
+        result["valid_area_fraction"]=result["count"]/result["polygon_area_km2"]
+        assert (result.valid_area_fraction<=1.001).all()
+        return result.drop(columns=["sum","count","min"])
+def main():
+    DEST.mkdir(parents=True,exist_ok=True)
+    parts=gpd.read_file(DEST/"intersections.geojson")
+    assert parts.intersection_id.is_unique and parts.basin.nunique()==12
+    assert parts.is_valid.all()
+    basins=gpd.GeoDataFrame(pd.concat([gpd.read_file(OUT/(k+".geojson")) for k in sorted(parts.basin.unique())],ignore_index=True),crs=4326)
+    basins["region_id"]=basins.basin
+    parts["region_id"]=parts.intersection_id
+    with tempfile.TemporaryDirectory() as tmp:
+        archive=Path(tmp)/"population.zip"
+        digest=hashlib.sha256()
+        with requests.get(URL,stream=True,timeout=(30,180)) as r:
+            r.raise_for_status()
+            with archive.open("wb") as f:
+                for chunk in r.iter_content(1024*1024):
+                    f.write(chunk);digest.update(chunk)
+        with zipfile.ZipFile(archive) as z:
+            names=[n for n in z.namelist() if Path(n).name==NAME+".tif"]
+            assert len(names)==1,z.namelist()
+            path=Path(tmp)/"population.tif"
+            import shutil
+            with z.open(names[0]) as a,path.open("wb") as b:shutil.copyfileobj(a,b)
+        with rasterio.open(path) as src:
+            meta=dict(url=URL,archive_sha256=digest.hexdigest(),member=names[0],shape=src.shape,transform=list(src.transform),crs=src.crs.to_wkt(),nodata=src.nodata,dtype=src.dtypes[0],unit="persons per native cell",epoch=2020,source_crop_run=46786755986)
+            (DEST/"rbfst_population_manifest.json").write_text(json.dumps(meta,indent=2))
+        b=extract(path,basins).rename(columns={"region_id":"basin"})
+        p=extract(path,parts).rename(columns={"region_id":"intersection_id"})
+    p=p.merge(parts.drop(columns="geometry")[["intersection_id","basin","country","admin_code"]],on="intersection_id",validate="one_to_one")
+    b["population_parts_reported"]=b.basin.map(p.groupby("basin").population_reported.sum(min_count=1))
+    b["population_closure_difference"]=b.population_parts_reported-b.population_reported
+    b["population_closure_pass"]=np.isclose(b.population_parts_reported,b.population_reported,rtol=.001,atol=1)
+    b["valid_parts_cell_equivalents"]=b.basin.map(p.groupby("basin").valid_cell_equivalents.sum())
+    b["valid_support_closure_pass"]=np.isclose(b.valid_parts_cell_equivalents,b.valid_cell_equivalents,rtol=.001,atol=1)
+    b.to_csv(DEST/"rbfst_basin_population.csv",index=False)
+    p.to_csv(DEST/"rbfst_intersection_population.csv",index=False)
+    print(b.to_string(index=False),flush=True)
+    assert b.population_closure_pass.all() and b.valid_support_closure_pass.all()
+    assert b.population_reported.gt(0).all()
+    # Ratios refer to reported modeled population; preserve coverage diagnostics.
+    d=pd.read_csv(DEST/"basin_crop_indicators.csv").merge(b[["basin","population_reported","valid_area_fraction"]],on="basin",validate="many_to_one")
+    assert len(d)==552
+    d["reported_harvested_ha_per_resident"]=d.harvested_area_ha/d.population_reported
+    d["reported_production_kg_per_resident"]=1000*d.production_t/d.population_reported
+    d.to_csv(DEST/"rbfst_crop_per_resident.csv",index=False)
+    x=pd.read_csv(DEST/"intersection_crops.csv")
+    x=x[(x.variable=="production")&(x.technology=="all") | (x.variable=="harvested_area")&(x.technology=="all")]
+    assert not x.duplicated(["intersection_id","crop","variable"]).any()
+    j=x.pivot(index=["basin","intersection_id","crop"],columns="variable",values="value").reset_index()
+    j=j.merge(p[["intersection_id","population_reported","valid_area_fraction"]],on="intersection_id",validate="many_to_one")
+    denom=j.population_reported.where(j.population_reported>0)
+    j["reported_production_kg_per_resident"]=1000*j.production/denom
+    j["reported_harvested_ha_per_resident"]=j.harvested_area/denom
+    j.to_csv(DEST/"rbfst_intersection_crop_per_resident.csv",index=False)
+if __name__=="__main__":main()
