@@ -1,0 +1,75 @@
+# River Basin Food-System Typology: Pilot Results and Scientific Assessment
+
+**Exploratory results report · 2 December 2026 · 12 research basins · 2020 structural snapshot**
+
+**Status.** MapSPAM 46-crop extraction, geographic and crop conservation audits, GHS-POP population, diversity decomposition, productive-capacity analysis and the atlas have completed automated checks. These establish internal accounting, not independent data-product validation. [Atlas run](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46935462345) · [Full atlas artifact](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46935462345/artifacts/15635253414).
+
+## Executive assessment
+
+The 12 pilot basins differ across **absolute agricultural scale**, **reported agricultural area/output relative to modeled resident population**, and **crop composition and its spatial differentiation**. These indicators should not be merged into one resilience, food-security or self-sufficiency ranking.
+
+- **Ganges–Brahmaputra–Meghna** has the largest modeled resident population (**780.5 million**) and reported harvested area (**95.7 million ha**) among the pilot basins, but only **1,226 reported harvested m² per resident**.
+- **Murray–Darling** has the largest harvested area per resident (**50,729 m²**), reflecting both substantial farming and its small basin resident denominator (**2.23 million**); it does not establish food abundance or self-sufficiency.
+- **Nile** has an exceptional pooled effective crop diversity (**gamma 12.81**), driven in part by **between-jurisdiction compositional differentiation (beta 2.24)** rather than universally high within-jurisdiction diversity (**alpha 5.72**).
+- **Mississippi and La Plata** have comparatively high harvested area per resident (**8,847** and **6,917 m²**, respectively), but lower gamma diversities (**3.31** and **3.65**). Productive scale and crop diversity measure distinct properties.
+- **Colorado** has the lowest reported harvested area per resident in this sample (**363 m²**). It is not a valid measure of food import dependence without flow and utilization data.
+
+## Methods and interpretation
+
+MapSPAM 2020 v2r2 provides 46 published crop categories **including nonfood categories**, reported harvested areas and production; the source describes modeled spatial allocations, not independently observed local farm totals. GHS-POP R2023A (2020) provides modeled residents per geographic 30-arcsecond cell. The pilot uses 12 audited GRDC-based basin geometries and their jurisdiction intersections. Numerically conserved fractions include an unassigned boundary residual. Alpha is order-two Hill diversity within jurisdictions weighted by reported harvested area; gamma is the pooled basin-wide order-two diversity; beta = gamma/alpha. Beta approximately 1 for single-jurisdiction cases is **partly a partition-construction property**, not evidence of no subbasin specialization.
+
+All 12 population and support closures passed; MapSPAM crop and diversity reconciliation also passed. These are numerical consistency checks, not uncertainty bounds. Harvested area sums cropped hectares (possibly more than physical land under multiple cropping). Summed crop production mass aggregates unlike commodities, including nonfood categories, and **cannot** be equated with available dietary calories, consumption or nutritional capacity.
+
+## Comparative results
+
+| Basin | Population (million) | Harvested area (million ha) | Harvested m²/resident | Reported production kg/resident | Alpha | Beta | Gamma |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Murray–Darling | 2.23 | 11.29 | 50,729 | 11,568 | 3.35 | 1.00 | 3.35 |
+| Mississippi | 82.92 | 73.36 | 8,847 | 5,852 | 3.20 | 1.03 | 3.31 |
+| La Plata | 116.74 | 80.75 | 6,917 | 7,963 | 3.47 | 1.05 | 3.65 |
+| Amazon | 34.17 | 18.88 | 5,526 | 2,745 | 2.97 | 1.19 | 3.52 |
+| Danube | 77.91 | 22.29 | 2,861 | 1,728 | 4.82 | 1.12 | 5.39 |
+| Mekong | 62.16 | 17.50 | 2,816 | 2,071 | 2.66 | 1.10 | 2.92 |
+| Zambezi | 50.62 | 9.34 | 1,845 | 732 | 4.43 | 1.09 | 4.85 |
+| Nile | 294.83 | 50.44 | 1,711 | 604 | 5.72 | 2.24 | 12.81 |
+| Yellow River | 133.91 | 17.64 | 1,317 | 1,292 | 6.04 | 1.00 | 6.04 |
+| Ganges–Brahmaputra–Meghna | 780.53 | 95.68 | 1,226 | 791 | 5.18 | 1.27 | 6.55 |
+| Indus | 237.26 | 25.70 | 1,083 | 699 | 4.47 | 1.04 | 4.64 |
+| Colorado | 13.35 | 0.48 | 363 | 399 | 5.67 | 1.17 | 6.61 |
+
+### Nile differentiation
+
+The Nile's beta of **2.24** exceeds the next largest pilot value (Ganges–Brahmaputra–Meghna **1.27**). Harvested-area contributions are Sudan **37.2%**, Ethiopia **16.5%**, Uganda **14.9%**, and Egypt **9.0%**. Their dominant reported categories differ: Sudan (sorghum), Ethiopia (other cereals), Uganda (plantain), and Egypt (wheat). Pooling heterogeneous portfolios increases gamma. These results do not establish whether the system is operationally resilient, given unknown trade integration, substitutions and shock correlation.
+
+### Exploratory associations (n = 12)
+
+Spearman rank coefficients from the atlas: harvested area/resident versus aggregate production mass/resident **rho +0.91**; harvested area/resident versus gamma **rho −0.71**; aggregate production mass/resident versus gamma **rho −0.78**; resident population versus harvested area **rho +0.78**. The harvested-area/gamma association remains negative when excluding Murray–Darling (**approximately −0.67**) or the Nile (**approximately −0.73**). These are descriptive correlations for a selected sample, not causal or globally generalizable estimates.
+
+## Review of the seven-figure atlas
+
+1. **Basin-scale indicators:** informative, but Murray–Darling dominates per-resident linear axes. Supply log-scale or inset versions for comparison.
+2. **Alpha/beta/gamma bars:** scientifically useful first figure; display numbers of jurisdictional partitions and emphasize beta's dependence on partition granularity.
+3. **Diversity–capacity scatter:** useful exploratory hypothesis generator; labels overlap at low x-values. Use label repulsion or faceting.
+4. **Nile contributions:** supports the transboundary-composition finding; add a jurisdiction-by-crop heatmap and expand abbreviated crop codes.
+5. **Three watershed maps:** actual audited basin polygons are used, which is preferable to points. The plate carrée blank-background rendering, small labels and non-equal-area appearance need cartographic improvement. The capacity color scale is compressed by Murray–Darling.
+
+## Scientific limits
+
+The pilot does not determine regional food demand, dietary calories, production devoted to food, feed or seed, agricultural trade, local consumption, stocks, poverty, access, or resilience. Population is modeled, not independently validated against basin censuses. Geographic cell-overlap fractions approximate rather than exactly represent geodesic area fractions. A 2020 agricultural snapshot should not be treated as the food-system structure of the 1980–2004 CMIP climatology.
+
+**Decision:** the base model is sufficiently complete for a documented pilot and repository separation. The most substantive optional sensitivity is to calculate alpha/beta/gamma over comparable **hydrographic subbasins** in every basin, to reduce the confounding influence of national jurisdiction count.
+
+## Priorities before separation
+
+1. Improve atlas maps and contrast among low-capacity basins; add clearer Nile crop-composition graphics.
+2. Freeze CSVs, figures, geometry IDs, source versions and passing workflow IDs. If feasible without significant diversion, add common subbasin partition sensitivity.
+3. Create a separate RBFST repository and export a stable, versioned basin-ID/geometry/indicator interface for subsequent coupling to CMIP climate analysis.
+
+## Reproducibility
+
+- [MapSPAM full 46-crop run](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46786755986)
+- [Diversity partition](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46891356294)
+- [Population integration](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46934153172)
+- [Productive capacity](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46935244352)
+- [Atlas and figures](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46935462345)
+- See [FOOD_SYSTEM_TYPOLOGY.md](FOOD_SYSTEM_TYPOLOGY.md) and [MAPSPAM_VERIFICATION.md](MAPSPAM_VERIFICATION.md) for methodology and independent numerical checks.
