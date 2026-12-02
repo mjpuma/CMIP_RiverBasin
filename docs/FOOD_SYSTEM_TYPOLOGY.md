@@ -365,6 +365,16 @@ with provisioning $\mathbf a_b$, buffering $\mathbf b_b$, and structural modifie
 
 No empirical classifications have been assigned. Derive candidate archetypes only after evaluating indicator identifiability, scaling, uncertainty, missingness, sensitivity to thresholds and an expanded nonoverlapping basin population. Preserve mixed and indeterminate classifications. Do not cluster the purposive 12-basin pilot and claim universal types. Validate against independent evidence and relevant literature. Do not use CMIP error or hazard metrics to define the types.
 
+### Population integration protocol (2 December 2026)
+
+Use the European Commission JRC GHS-POP R2023A 2020 epoch, geographic WGS84 30 arc-second release V1.0, as the primary modeled residential population source. The grid stores persons per cell. The initial Mollweide 1 km implementation encountered projection-induced topology problems in boundary residuals; the geographic release preserves the audited MapSPAM basin–country partition without polygon reprojection. This is a native-resolution count aggregation, not a raster resampling.
+
+For each region, sum reported population counts multiplied by the native geographic cell overlap fraction. Geographic-coordinate overlap approximates physical within-cell area fraction; record this limitation and compare with an equal-area population product in a subsequent sensitivity analysis. Preserve explicit zero population, honor intrinsic raster masks, exclude nonfinite values and the documented -200 sentinel if encountered, and reject unexpected negative values. A region with no valid support has undefined reported population. Retain valid-cell-equivalent support separately.
+
+Require independent basin versus intersection population closure (absolute tolerance 1 person plus relative tolerance 0.001) and valid-cell-equivalent closure (absolute tolerance 1 cell equivalent plus relative tolerance 0.001). For anomalous exactextract coverage ratios, independently intersect native raster cell polygons and recompute extensive counts; do not normalize fractions to force closure. Report tiny denominator coverage diagnostics separately. These numerical tolerances are not population uncertainty intervals.
+
+Compute crop production and harvested area per resident only for positive reported population, preserving support and uncertainty flags. These measures describe production relative to residents, not actual consumption, self-sufficiency or food access. The population workflow is still under verification; no results are yet accepted.
+
 ## 11. Implementation and application
 
 | Stage | Output | Status |
