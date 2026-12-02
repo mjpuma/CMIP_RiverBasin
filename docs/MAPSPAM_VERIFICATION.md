@@ -37,3 +37,9 @@ The [CGIAR conversion recipe](https://github.com/CGIAR-Climate-Data-Hub/cdh-data
 5. Recompute diversity with a fixed 46-category universe and document uncertainty and sensitivity. Do not reinstate prior rankings until these gates are met.
 
 Current blockers: original production CSV returned non-ZIP content; original global model post-processing version not identified; national reconciliation not completed. Existing structural indicators remain provisional. No imputation authorized.
+
+## Direct original harvested-area equivalence — completed 2 December 2026
+
+[Run 46888326998](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46888326998) successfully compared every native-resolution cell in all 46 original all-technology harvested-area rasters to the COG bands (46 × 2160 × 4320 = 429,235,200 positions). Zero effective validity-mask mismatches, zero valid-value mismatches, maximum absolute valid-value difference zero; explicit zero counts identical. The original NaN sentinel in some crop layers and numerical sentinel in others produced equivalent effective finite-value support. The largest reported affine corner displacement was approximately 2.618e-7 degrees. The archive manifest and per-crop comparisons are in [artifact 15608087951](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46888326998/artifacts/15608087951).
+
+This establishes harvested-area conversion equivalence, not the meaning of original missing values, and does not establish equivalence for production, yield or irrigation. The exact source release output-generation procedure remains unresolved. No source values changed.
