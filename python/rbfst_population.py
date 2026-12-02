@@ -8,11 +8,13 @@ from audit_basin_geometries import OUT
 NAME="GHS_POP_E2020_GLOBE_R2023A_4326_30ss_V1_0"
 URL="https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_POP_GLOBE_R2023A/GHS_POP_E2020_GLOBE_R2023A_4326_30ss/V1-0/"+NAME+".zip"
 def extract(path,g):
-    from exactextract.raster import RasterioRasterSource
+    from exactextract.raster import NumPyRasterSource
+    from rasterio.windows import from_bounds, Window, bounds
     with rasterio.open(path) as src:
         assert src.count==1 and src.crs.to_epsg()==4326
         assert abs(src.transform.a-1/120)<1e-9 and abs(src.transform.e+1/120)<1e-9
-        assert src.nodata==-200,src.nodata
+        print('Population metadata:',src.nodata,src.mask_flag_enums,src.tags(),flush=True)
+        assert src.nodata is None or src.nodata==-200,src.nodata
         q=g.to_crs(src.crs)
         assert q.is_valid.all()
         before=q.geometry.area.to_numpy()
@@ -21,7 +23,29 @@ def extract(path,g):
         if empty.any():
             print("Collapsed sub-square-metre geometries:",q.loc[empty,"region_id"].tolist(),flush=True)
         nonempty=q.loc[~empty].copy()
-        result=exact_extract(RasterioRasterSource(src),nonempty,["sum","count","min"],include_cols=["region_id"],output="pandas")
+        # Read bounded windows, honour intrinsic masks and test raw values.
+        # The geographic release may omit the NoData metadata tag.
+        results=[]; diagnostics=[]
+        for _,region in nonempty.iterrows():
+            w=from_bounds(*region.geometry.bounds,transform=src.transform).round_offsets().round_lengths()
+            w=Window(w.col_off-2,w.row_off-2,w.width+4,w.height+4).intersection(Window(0,0,src.width,src.height))
+            raw=src.read(1,window=w)
+            mask=src.read_masks(1,window=w)==0
+            invalid=mask|~np.isfinite(raw)
+            negative=(raw<0)&~invalid
+            negative_values=np.unique(raw[negative])
+            assert np.all(negative_values==-200),(region.region_id,negative_values)
+            invalid|=negative
+            arr=raw.astype("float64")
+            arr[invalid]=np.nan
+            diagnostics.append(dict(region_id=region.region_id,window_cells=int(raw.size),intrinsic_masked=int(mask.sum()),nonfinite=int((~np.isfinite(raw)).sum()),untagged_minus200=int(negative.sum()),valid_zero=int(((raw==0)&~invalid).sum()),valid_positive=int(((raw>0)&~invalid).sum())))
+            rs=NumPyRasterSource(arr,*bounds(w,src.transform),srs_wkt=src.crs.to_wkt(),nodata=np.nan)
+            single=gpd.GeoDataFrame({"region_id":[region.region_id]},geometry=[region.geometry],crs=src.crs)
+            results.append(exact_extract(rs,single,["sum","count","min"],include_cols=["region_id"],output="pandas"))
+        audit=pd.DataFrame(diagnostics)
+        audit.to_csv(DEST/("rbfst_population_mask_audit_"+("basins" if len(q)==12 else "intersections")+".csv"),index=False)
+        print("Window mask audit:",audit.to_string(index=False),flush=True)
+        result=pd.concat(results,ignore_index=True)
         if empty.any():
             result=pd.concat([result,pd.DataFrame({"region_id":q.loc[empty,"region_id"],"sum":0.0,"count":0.0,"min":np.nan})],ignore_index=True)
         assert (result["count"]>=0).all()
@@ -67,7 +91,7 @@ def main():
             import shutil
             with z.open(names[0]) as a,path.open("wb") as b:shutil.copyfileobj(a,b)
         with rasterio.open(path) as src:
-            meta=dict(url=URL,archive_sha256=digest.hexdigest(),member=names[0],shape=src.shape,transform=list(src.transform),crs=src.crs.to_wkt(),nodata=src.nodata,dtype=src.dtypes[0],unit="persons per native cell",epoch=2020,weighting="native planar longitude-latitude fractional coverage; approximate physical within-cell fraction",source_crop_run=46786755986)
+            meta=dict(url=URL,archive_sha256=digest.hexdigest(),member=names[0],shape=src.shape,transform=list(src.transform),crs=src.crs.to_wkt(),nodata=src.nodata,dtype=src.dtypes[0],unit="persons per native cell",mask_policy="honour raster mask; exclude nonfinite and known -200 sentinel; reject any other negative; retain explicit zero",epoch=2020,weighting="native planar longitude-latitude fractional coverage; approximate physical within-cell fraction",source_crop_run=46786755986)
             (DEST/"rbfst_population_manifest.json").write_text(json.dumps(meta,indent=2))
         b=extract(path,basins).rename(columns={"region_id":"basin"})
         p=extract(path,parts).rename(columns={"region_id":"intersection_id"})
