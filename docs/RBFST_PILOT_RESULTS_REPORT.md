@@ -73,3 +73,11 @@ The pilot does not determine regional food demand, dietary calories, production 
 - [Productive capacity](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46935244352)
 - [Atlas and figures](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46935462345)
 - See [FOOD_SYSTEM_TYPOLOGY.md](FOOD_SYSTEM_TYPOLOGY.md) and [MAPSPAM_VERIFICATION.md](MAPSPAM_VERIFICATION.md) for methodology and independent numerical checks.
+
+## Next stage: basin–country accounting (framework name provisional)
+
+National political jurisdictions are **deliberate** analytical units, not an arbitrary spatial partition to be replaced by subbasins. The next-stage bridge is implemented by [country_accounting_bridge.py](../python/country_accounting_bridge.py), which exports basin–country crop contributions, shares of basin residents, a country-boundary code audit and an explicitly **unvalidated** template for later national production and trade joins. Its source geometry key is Natural Earth's `ADM0_A3`; `ISO_A3` is only a candidate crosswalk. Missing, disputed and residual geometries require explicit resolution before FAOSTAT joins.
+
+The country bridge expresses fractions of *basin* production attributable to each jurisdiction. It does **not** estimate shares of the jurisdiction's *total national production*, self-sufficiency or import dependence: national denominators and commodity definitions are not yet linked. The 12 selected basins do not constitute a nonoverlapping global or national basin inventory. Avoid aggregating their intersection totals to claim complete national agricultural coverage.
+
+The current title, *River Basin Food-System Typology (RBFST)*, is a **working label**, not an endorsed project or repository name. A later naming decision should preserve the coupled watershed–national-jurisdiction focus.
