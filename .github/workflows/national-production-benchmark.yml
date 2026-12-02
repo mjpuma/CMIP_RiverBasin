@@ -1,0 +1,34 @@
+name: National production benchmark
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - python/national_production_benchmark.py
+      - .github/workflows/national-production-benchmark.yml
+permissions:
+  contents: read
+  actions: read
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      MAPSPAM_DEST: results/food_typology_all_crops
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pandas numpy
+      - uses: actions/download-artifact@v4
+        with:
+          name: basin-country-accounting
+          run-id: 46938867254
+          github-token: ${{ github.token }}
+          path: results/food_typology_all_crops/country_accounting
+      - run: python python/national_production_benchmark.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: national-production-benchmark
+          path: results/food_typology_all_crops/national_benchmark/
