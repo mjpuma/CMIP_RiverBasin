@@ -146,6 +146,8 @@ $
 
 Report each jurisdiction's harvested-area weight, local diversity, dominant crop and contribution to the right-hand side. Retain the geographic residual in the primary calculation and report an assigned-only sensitivity. A basin without positive reported harvested area has undefined diversity. Compare pooled gamma against independently extracted basin totals, subject to numerical closure tolerance. Validate identical compositions, disjoint compositions, unequal weights and zero-area units with synthetic cases. This is a jurisdiction-scale descriptive partition, not within-field biodiversity, an independent climate-risk measure, trade connectivity or resilience. Subbasin and regular-grid partitions may be assessed later because spatial partition choice affects alpha and beta.
 
+**Pilot result (2 December 2026):** [Diversity partition run 46891356294](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46891356294) passed all synthetic and closure checks. Nile alpha = 5.717354, beta = 2.240438, gamma = 12.809376; assigned-only beta = 2.236381. The next highest beta in the purposive 12-basin sample is Ganges–Brahmaputra–Meghna (1.265828). Egypt accounts for 8.97% of reported Nile harvested area (local diversity 7.160104), compared with Sudan 37.23%, Ethiopia 16.55%, Uganda 14.92%. Jurisdiction differentiation is substantial but does not establish functional exchange, redundancy or resilience. The jurisdiction partition is scale dependent; single-country basins have beta near one by construction. See [derived artifact](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46891356294/artifacts/15609965130).
+
 With a documented primary-product energy conversion $e_c$ (kcal kg⁻¹), potential gross crop energy production is
 
 $$
