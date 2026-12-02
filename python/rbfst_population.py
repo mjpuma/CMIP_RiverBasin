@@ -7,92 +7,77 @@ from food_production import DEST
 from audit_basin_geometries import OUT
 NAME="GHS_POP_E2020_GLOBE_R2023A_4326_30ss_V1_0"
 URL="https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_POP_GLOBE_R2023A/GHS_POP_E2020_GLOBE_R2023A_4326_30ss/V1-0/"+NAME+".zip"
-def extract(path,g):
-    from exactextract.raster import NumPyRasterSource
-    from rasterio.windows import from_bounds, Window, bounds
+def extract_partition(path,basins,parts):
+    """Common native grid, exact boundary fractions, independent cell closure."""
+    import shapely
+    from rasterio.features import rasterize
+    from rasterio.windows import from_bounds,Window
+    rows=[];audit=[]
     with rasterio.open(path) as src:
         assert src.count==1 and src.crs.to_epsg()==4326
         assert abs(src.transform.a-1/120)<1e-9 and abs(src.transform.e+1/120)<1e-9
-        print('Population metadata:',src.nodata,src.mask_flag_enums,src.tags(),flush=True)
-        assert src.nodata is None or src.nodata==-200,src.nodata
-        q=g.to_crs(src.crs)
-        assert q.is_valid.all()
-        before=q.geometry.area.to_numpy()
-        empty=q.is_empty
-        assert np.all(before[empty.to_numpy()]<=1.0),"Nontrivial polygon collapsed"
-        if empty.any():
-            print("Collapsed sub-square-metre geometries:",q.loc[empty,"region_id"].tolist(),flush=True)
-        nonempty=q.loc[~empty].copy()
-        # Read bounded windows, honour intrinsic masks and test raw values.
-        # The geographic release may omit the NoData metadata tag.
-        results=[]; diagnostics=[]
-        for _,region in nonempty.iterrows():
-            w=from_bounds(*region.geometry.bounds,transform=src.transform).round_offsets().round_lengths()
+        assert src.nodata in (None,-200)
+        for _,basin in basins.iterrows():
+            group=parts[parts.basin==basin.basin]
+            geometries=[basin.geometry]+list(group.geometry)
+            ids=[basin.region_id]+list(group.region_id)
+            w=from_bounds(*basin.geometry.bounds,transform=src.transform).round_offsets().round_lengths()
             w=Window(w.col_off-2,w.row_off-2,w.width+4,w.height+4).intersection(Window(0,0,src.width,src.height))
-            raw=src.read(1,window=w)
-            mask=src.read_masks(1,window=w)==0
-            invalid=mask|~np.isfinite(raw)
-            negative=(raw<0)&~invalid
-            negative_values=np.unique(raw[negative])
-            assert np.all(negative_values==-200),(region.region_id,negative_values)
-            invalid|=negative
-            arr=raw.astype("float64")
-            arr[invalid]=np.nan
-            diagnostics.append(dict(region_id=region.region_id,window_cells=int(raw.size),intrinsic_masked=int(mask.sum()),nonfinite=int((~np.isfinite(raw)).sum()),untagged_minus200=int(negative.sum()),valid_zero=int(((raw==0)&~invalid).sum()),valid_positive=int(((raw>0)&~invalid).sum())))
-            rs=NumPyRasterSource(arr,*bounds(w,src.transform),srs_wkt=src.crs.to_wkt(),nodata=np.nan)
-            single=gpd.GeoDataFrame({"region_id":[region.region_id]},geometry=[region.geometry],crs=src.crs)
-            results.append(exact_extract(rs,single,["sum","count","min"],include_cols=["region_id"],output="pandas"))
-        audit=pd.DataFrame(diagnostics)
-        audit.to_csv(DEST/("rbfst_population_mask_audit_"+("basins" if len(q)==12 else "intersections")+".csv"),index=False)
-        print("Window mask audit:",audit.to_string(index=False),flush=True)
-        result=pd.concat(results,ignore_index=True)
-        if empty.any():
-            result=pd.concat([result,pd.DataFrame({"region_id":q.loc[empty,"region_id"],"sum":0.0,"count":0.0,"min":np.nan})],ignore_index=True)
-        assert (result["count"]>=0).all()
-        assert (result.loc[result["count"]>0,"min"]>=0).all()
-        result["population_reported"]=result["sum"].where(result["count"]>0)
-        result["valid_cell_equivalents"]=result["count"]
-        result["polygon_area_km2"]=q.to_crs(6933).set_index("region_id").geometry.area.reindex(result.region_id).to_numpy()/1e6
-        result["polygon_cell_equivalents"]=q.set_index("region_id").geometry.area.reindex(result.region_id).to_numpy()/abs(src.transform.a*src.transform.e)
-        result["valid_cell_fraction"]=result["count"]/result["polygon_cell_equivalents"].where(result["polygon_cell_equivalents"]>0)
-        # A small denominator can amplify floating-point coverage error.
-        # Recompute suspicious regions independently with explicit cell intersections.
-        bad=result.index[result["count"]>1.001*result["polygon_cell_equivalents"]]
-        independent=[]
-        if len(bad):
-            import shapely
-            from rasterio.features import rasterize
-            print("Coverage exceptions before independent audit:",result.loc[bad].to_string(index=False),flush=True)
-            for idx in bad:
-                ident=result.at[idx,"region_id"]
-                geom=q.loc[q.region_id==ident,"geometry"].iloc[0]
-                w=from_bounds(*geom.bounds,transform=src.transform).round_offsets().round_lengths()
-                w=Window(w.col_off-2,w.row_off-2,w.width+4,w.height+4).intersection(Window(0,0,src.width,src.height))
-                tr=src.window_transform(w)
-                candidate=rasterize([(geom,1)],out_shape=(int(w.height),int(w.width)),transform=tr,all_touched=True,dtype="uint8")
-                rr,cc=np.nonzero(candidate)
-                raw=src.read(1,window=w,masked=True).astype("float64").filled(np.nan)
+            totals=np.zeros(len(ids));counts=np.zeros(len(ids));areas=np.zeros(len(ids))
+            maxerr=0.; retries=0;snapped=0
+            for offset in range(0,int(w.height),128):
+                tw=Window(w.col_off,w.row_off+offset,w.width,min(128,int(w.height)-offset))
+                tr=src.window_transform(tw)
+                shape=(int(tw.height),int(tw.width))
+                raw=src.read(1,window=tw,masked=True).astype("float64").filled(np.nan)
+                assert np.all(raw[np.isfinite(raw)&(raw<0)]==-200)
                 raw[raw==-200]=np.nan
-                assert np.all(raw[np.isfinite(raw)]>=0)
-                x=tr.c+cc*tr.a;y=tr.f+rr*tr.e
-                cells=shapely.box(x,y+tr.e,x+tr.a,y)
-                f=shapely.area(shapely.intersection(cells,geom,grid_size=0))/abs(tr.a*tr.e)
-                assert np.all((f>=0)&(f<=1+1e-9))
-                expected=result.at[idx,"polygon_cell_equivalents"]
-                assert np.isclose(f.sum(),expected,rtol=1e-6,atol=1e-8),(ident,float(f.sum()),expected)
-                valid=np.isfinite(raw[rr,cc])
-                count=float(f[valid].sum())
-                pop=float(np.dot(f[valid],raw[rr[valid],cc[valid]]))
-                independent.append(dict(region_id=ident,original_count=result.at[idx,"count"],independent_count=count,original_population=result.at[idx,"population_reported"],independent_population=pop,polygon_cell_equivalents=expected))
-                result.at[idx,"count"]=count
-                result.at[idx,"valid_cell_equivalents"]=count
-                result.at[idx,"population_reported"]=pop if count>0 else np.nan
-                result.at[idx,"valid_cell_fraction"]=count/expected if expected>=1e-8 else np.nan
-            pd.DataFrame(independent).to_csv(DEST/"rbfst_population_independent_coverage_audit.csv",index=False)
-            print("Independent coverage audit:",pd.DataFrame(independent).to_string(index=False),flush=True)
-        assert np.all(result["count"]<=1.001*result["polygon_cell_equivalents"]+1e-8)
-        result.loc[result.polygon_cell_equivalents<1e-8,"valid_cell_fraction"]=np.nan
-        return result.drop(columns=["sum","count","min"])
+                valid=np.isfinite(raw)
+                cellarea=abs(tr.a*tr.e)
+                def cell_at(rr,cc):
+                    x=tr.c+cc*tr.a;y=tr.f+rr*tr.e
+                    return shapely.box(x,y+tr.e,x+tr.a,y)
+                def fractions(geom):
+                    # Interior cells use binary center membership; boundary cells
+                    # are independently intersected as native cell polygons.
+                    f=rasterize([(geom,1)],out_shape=shape,transform=tr,dtype="uint8").astype("float64")
+                    edge=rasterize([(geom.boundary,1)],out_shape=shape,transform=tr,all_touched=True,dtype="uint8")
+                    rr,cc=np.nonzero(edge)
+                    cells=cell_at(rr,cc)
+                    z=shapely.area(shapely.intersection(cells,geom,grid_size=0))/cellarea
+                    assert np.all((z>=-1e-9)&(z<=1+1e-9))
+                    f[rr,cc]=np.clip(z,0,1)
+                    return f
+                fs=np.stack([fractions(g) for g in geometries])
+                bad=np.argwhere(np.abs(fs[1:].sum(axis=0)-fs[0])>1e-8)
+                retries+=len(bad)
+                for rr,cc in bad:
+                    cell=cell_at(rr,cc)
+                    z=np.array([shapely.intersection(cell,g,grid_size=0).area/cellarea for g in geometries])
+                    if abs(z[1:].sum()-z[0])>1e-8:
+                        trial=np.array([shapely.intersection(cell,g,grid_size=1e-10).area/cellarea for g in geometries])
+                        if abs(trial[1:].sum()-trial[0])<=1e-8 and abs(trial[0]-z[0])<=1e-8:
+                            z=trial;snapped+=1
+                    fs[:,rr,cc]=z
+                err=float(np.max(np.abs(fs[1:].sum(axis=0)-fs[0]),initial=0))
+                maxerr=max(maxerr,err)
+                assert err<=1e-8,(basin.basin,offset,err)
+                assert np.all((fs>=-1e-9)&(fs<=1+1e-9))
+                areas+=fs.sum(axis=(1,2))
+                counts+=fs[:,valid].sum(axis=1)
+                totals+=fs[:,valid]@raw[valid]
+            expected=np.array([g.area for g in geometries])/abs(src.transform.a*src.transform.e)
+            audit.append(dict(basin=basin.basin,max_cell_error=maxerr,scalar_retries=retries,snapped=snapped,max_area_error=float(np.max(np.abs(areas-expected)))))
+            print("Cell partition audit",audit[-1],flush=True)
+            assert np.allclose(areas,expected,rtol=1e-6,atol=1e-8),(basin.basin,[(i,a,e) for i,a,e in zip(ids,areas,expected) if not np.isclose(a,e,rtol=1e-6,atol=1e-8)])
+            for ident,g,n,c,e in zip(ids,geometries,totals,counts,expected):
+                rows.append(dict(region_id=ident,population_reported=n if c>0 else np.nan,valid_cell_equivalents=c,polygon_cell_equivalents=e,valid_cell_fraction=c/e if e>=1e-8 else np.nan))
+            pd.DataFrame(audit).to_csv(DEST/"rbfst_population_cell_partition_audit.csv",index=False)
+    result=pd.DataFrame(rows)
+    geo=pd.concat([basins[["region_id","geometry"]],parts[["region_id","geometry"]]])
+    result["polygon_area_km2"]=result.region_id.map(geo.to_crs(6933).set_index("region_id").geometry.area/1e6)
+    assert np.all(result.valid_cell_equivalents<=1.001*result.polygon_cell_equivalents+1e-8)
+    return result[result.region_id.isin(basins.region_id)].rename(columns={"region_id":"basin"}),result[result.region_id.isin(parts.region_id)].rename(columns={"region_id":"intersection_id"})
 def main():
     DEST.mkdir(parents=True,exist_ok=True)
     parts=gpd.read_file(DEST/"intersections.geojson")
@@ -129,8 +114,7 @@ def main():
         with rasterio.open(path) as src:
             meta=dict(url=URL,archive_sha256=digest.hexdigest(),member=names[0],shape=src.shape,transform=list(src.transform),crs=src.crs.to_wkt(),nodata=src.nodata,dtype=src.dtypes[0],unit="persons per native cell",mask_policy="honour raster mask; exclude nonfinite and known -200 sentinel; reject any other negative; retain explicit zero",epoch=2020,weighting="native planar longitude-latitude fractional coverage; approximate physical within-cell fraction",source_crop_run=46786755986)
             (DEST/"rbfst_population_manifest.json").write_text(json.dumps(meta,indent=2))
-        b=extract(path,basins).rename(columns={"region_id":"basin"})
-        p=extract(path,parts).rename(columns={"region_id":"intersection_id"})
+        b,p=extract_partition(path,basins,parts)
     p=p.merge(parts.drop(columns="geometry")[["intersection_id","basin","country","admin_code"]],on="intersection_id",validate="one_to_one")
     b["population_parts_reported"]=b.basin.map(p.groupby("basin").population_reported.sum(min_count=1))
     b["population_closure_difference"]=b.population_parts_reported-b.population_reported
