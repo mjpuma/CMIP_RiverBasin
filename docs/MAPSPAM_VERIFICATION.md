@@ -1,6 +1,6 @@
 # MapSPAM 2020 v2r2 verification record
 
-**2 December 2026 — ongoing.** The numerical extraction is validated; scientific interpretation of absent crop allocations remains gated. This record separates observed findings from hypotheses.
+**2 December 2026 — methodological decision recorded.** The numerical extraction is validated; descriptive indicators characterize the published MapSPAM allocations. This record separates observed findings from hypotheses.
 
 ## Verified numerical evidence
 
@@ -28,7 +28,7 @@ The inspected [mapspamc combine_results.R](https://github.com/michielvandijk/map
 
 The [CGIAR conversion recipe](https://github.com/CGIAR-Climate-Data-Hub/cdh-data-pipeline/blob/main/recipes/mapspam.py) specifies Dataverse DOI 10.7910/DVN/SWPENT version 6.0, 46 crops and original single-band GeoTIFF archives. The [COG writer](https://github.com/CGIAR-Climate-Data-Hub/cdh-data-pipeline/blob/main/src/cdh_data_pipeline/cog.py) copies source band arrays using rasterio read/write and inherits the first source profile (including NoData). It does not explicitly replace missing values with zero. This is evidence from inspected current code, not a byte-for-byte verification of the published conversion run; differing per-band masks or sentinels must still be tested.
 
-## Acceptance criteria
+## Original verification plan (historical record)
 
 1. Compare actual original release rasters to COG native-resolution values and validity masks by crop, checking dimensions, CRS, grid corners, NoData, archive names and checksums. No interpolation.
 2. Establish whether NoData represents no modeled allocation on a documented model domain, and distinguish unavailable inputs/unsolved regions. A sparse modeled allocation is not evidence of true absence on the ground.
@@ -36,10 +36,14 @@ The [CGIAR conversion recipe](https://github.com/CGIAR-Climate-Data-Hub/cdh-data
 4. Retain source values; if sparse allocation is verified, encode derived modeled zeros separately from unknown values, with provenance and explicit domain support. Yield remains undefined for zero harvested area.
 5. Recompute diversity with a fixed 46-category universe and document uncertainty and sensitivity. Do not reinstate prior rankings until these gates are met.
 
-Current blockers: original production CSV returned non-ZIP content; original global model post-processing version not identified; national reconciliation not completed. Existing structural indicators remain provisional. No imputation authorized.
+Remaining limitations (not blockers to descriptive MapSPAM accounting): original production CSV returned non-ZIP content; original global model post-processing version not identified; national reconciliation not completed. Empirical classification remains pending. No imputation authorized.
 
 ## Direct original harvested-area equivalence — completed 2 December 2026
 
 [Run 46888326998](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46888326998) successfully compared every native-resolution cell in all 46 original all-technology harvested-area rasters to the COG bands (46 × 2160 × 4320 = 429,235,200 positions). Zero effective validity-mask mismatches, zero valid-value mismatches, maximum absolute valid-value difference zero; explicit zero counts identical. The original NaN sentinel in some crop layers and numerical sentinel in others produced equivalent effective finite-value support. The largest reported affine corner displacement was approximately 2.618e-7 degrees. The archive manifest and per-crop comparisons are in [artifact 15608087951](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46888326998/artifacts/15608087951).
 
 This establishes harvested-area conversion equivalence, not the meaning of original missing values, and does not establish equivalence for production, yield or irrigation. The exact source release output-generation procedure remains unresolved. No source values changed.
+
+## Adopted estimand and scope — 2 December 2026
+
+**MapSPAM-based estimand (2 December 2026):** Agricultural characterization describes the published spatial allocations of MapSPAM 2020 v2r2, not an independent census of actual cultivation. Sum only valid reported quantities, weighted by basin overlap. An absent crop allocation contributes no reported quantity to the aggregate and to the fixed 46-category composition; this is an accounting convention, not an assertion that NoData is observed zero or that the crop is absent in reality. Preserve original masks and reported-allocation support separately. A basin with no reported positive harvested area has undefined diversity. Yield remains undefined at zero reported harvested area. Numerical verification is complete for the full-inventory conservation checks and original harvested-area conversion; source uncertainty and independent spatial validation remain limitations, not prerequisites for descriptive MapSPAM-based analysis. See [verification record](MAPSPAM_VERIFICATION.md). National reconciliation, exact export-code identification and additional original-variable comparisons remain supplementary checks. This decision supersedes the earlier suspension of descriptive structural indicators; it does not establish real-world absence or authorize empirical typology classification.
