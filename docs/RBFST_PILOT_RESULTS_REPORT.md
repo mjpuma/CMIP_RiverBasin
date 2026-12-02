@@ -55,14 +55,14 @@ Spearman rank coefficients from the atlas: harvested area/resident versus aggreg
 
 ## Scientific limits
 
-The pilot does not determine regional food demand, dietary calories, production devoted to food, feed or seed, agricultural trade, local consumption, stocks, poverty, access, or resilience. Population is modeled, not independently validated against basin censuses. Geographic cell-overlap fractions approximate rather than exactly represent geodesic area fractions. A 2020 agricultural snapshot should not be treated as the food-system structure of the 1980–2004 CMIP climatology.
+The pilot does not determine regional food demand, dietary calories, production devoted to food, feed or seed, agricultural trade, local consumption, stocks, poverty, access, or resilience. For eventual national self-sufficiency and import-dependence analysis, the correct link is basin–country crop production → country-wide production and utilization accounts → national imports, exports, stocks, feed/seed/processing and food demand; basin output alone cannot define national self-sufficiency. Population is modeled, not independently validated against basin censuses. Geographic cell-overlap fractions approximate rather than exactly represent geodesic area fractions. A 2020 agricultural snapshot should not be treated as the food-system structure of the 1980–2004 CMIP climatology.
 
-**Decision:** the base model is sufficiently complete for a documented pilot and repository separation. The most substantive optional sensitivity is to calculate alpha/beta/gamma over comparable **hydrographic subbasins** in every basin, to reduce the confounding influence of national jurisdiction count.
+**Decision:** the base model is sufficiently complete for a documented pilot and repository separation. The national jurisdiction is the intentional analytical partition: policy authority, trade restrictions, import dependence and food-system governance largely operate at country level. Do **not** replace the country-based analysis with hydrographic subbasin partitions merely to harmonize beta. Instead, report jurisdiction counts, size weighting, and assigned-versus-unassigned sensitivity; beta comparisons should be interpreted as differentiation between jurisdictions, not an intrinsic partition-invariant basin property.
 
 ## Priorities before separation
 
 1. Improve atlas maps and contrast among low-capacity basins; add clearer Nile crop-composition graphics.
-2. Freeze CSVs, figures, geometry IDs, source versions and passing workflow IDs. If feasible without significant diversion, add common subbasin partition sensitivity.
+2. Freeze CSVs, figures, geometry IDs, source versions and passing workflow IDs. Keep the basin–country partition intact, audit national attribution and country-code crosswalks, and retain both assigned-only and full-coverage sensitivities.
 3. Create a separate RBFST repository and export a stable, versioned basin-ID/geometry/indicator interface for subsequent coupling to CMIP climate analysis.
 
 ## Reproducibility
