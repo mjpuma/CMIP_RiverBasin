@@ -34,7 +34,7 @@ jobs:
           path: results/food_typology_all_crops
       - uses: actions/download-artifact@v4
         with:
-          name: rbfst-diversity
+          name: rbfst-diversity-partition
           run-id: 46891356294
           github-token: ${{ github.token }}
           path: results/food_typology_all_crops
