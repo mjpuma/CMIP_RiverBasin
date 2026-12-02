@@ -122,3 +122,23 @@ A new [national production benchmark adapter](../python/national_production_benc
 **Rice is deliberately not divided by the USDA national production figure:** MapSPAM primary rice production is paddy rice, whereas SHEAF's USDA PSD series is milled rice. Such a ratio would be invalid without an explicitly sourced milling recovery conversion. FAOSTAT QCL national production and true food-use / import-dependence denominators remain a distinct further step; the existing FAOSTAT bulk production source described in AgRichter's provenance is a locally held cache, not yet available to this hosted workflow.
 
 This benchmark is not a change to AgRichter, SHEAF or FoodShockCascadeModel and does not allocate observed national trade to particular basins.
+
+### Completed USDA national production benchmark: validation and findings
+
+[Successful run #46967249825](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46967249825) produced an [auditable seven-file artifact](https://github.com/mjpuma/CMIP_RiverBasin/actions/runs/46967249825/artifacts/15652242230) with **282 basin–country–crop rows** (94 jurisdiction intersections × wheat, maize and rice). The successful mapping stage produced **123** wheat/maize rows with source denominators; **111** had provisional source-compatible comparisons, **7** exceeded the national USDA production benchmark, and **5** had a recorded zero USDA production denominator. Other rows were unassigned, unmatched to PSD, or rice (paddy/milled distinction).
+
+| Basin | Country | Crop | MapSPAM basin part / USDA national production |
+|---|---|---|---:|
+| Danube | Serbia | Wheat | 1.002 |
+| Ganges–Brahmaputra | Bhutan | Wheat | 1.420 |
+| La Plata | Paraguay | Wheat | 1.284 |
+| Ganges–Brahmaputra | Bhutan | Maize | 1.153 |
+| La Plata | Paraguay | Maize | 1.499 |
+| Mekong | Laos | Maize | 1.378 |
+| Nile | Egypt | Maize | 1.038 |
+
+**These seven are source-compatibility or attribution diagnostics, not validated evidence of exceeding national production.** Consider differing source methodologies, marketing versus calendar years, the definition of primary agricultural commodities, boundary attribution, and revisions before using the ratios analytically. Never cap a ratio to one to conceal this mismatch; retain the exact value with a review flag.
+
+The single trade-network coverage gap, Zambezi–Angola, remains explicitly missing in the SHEAF 2019–2021 network, rather than being assigned zero trade. AgriMate–SHEAF, AgRichter and FoodShockCascadeModel source mappings have not been edited.
+
+**Scientific interpretation:** This is an operational national-denominator pilot using SHEAF's existing USDA PSD data, **not the requested final FAOSTAT QCL national-production comparison**. The latter remains the appropriate reference for direct assessment of MapSPAM-derived primary crop production (especially paddy rice) and should be sourced by a hashed, machine-readable 2020 national FAOSTAT extract from the pre-existing FoodShockCascadeModel/AgRichter bulk cache. Actual self-sufficiency cannot be inferred without validated utilization and trade flow balances.
