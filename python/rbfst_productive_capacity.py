@@ -4,9 +4,11 @@ Descriptive accounting only: 46 crop categories include nonfood crops, and
 reported tonnes cannot be interpreted as calories, consumption or food access.
 """
 import json
+import os
+from pathlib import Path
 import numpy as np
 import pandas as pd
-from food_production import DEST
+DEST=Path(os.environ.get('MAPSPAM_DEST','results/food_typology'))
 
 def main():
     pop=pd.read_csv(DEST/"rbfst_basin_population.csv")
