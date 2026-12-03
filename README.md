@@ -1,6 +1,6 @@
 # <p align="center"><img src="assets/cmip_river_basin_logo.png" alt="CMIP River Basin logo: watershed, river network and climate model globe" width="720"></p>
 
-**Related research:** [Watershed Food Systems](https://github.com/mjpuma/WatershedFoodSystems) (separate repository; agricultural and food-system analysis).
+**Related research:** [Watershed Food Systems](https://github.com/mjpuma/WatershedFood) (separate repository; agricultural and food-system analysis).
 
 # CMIP River Basin
 
@@ -53,7 +53,7 @@ The [harmonized workflow](https://github.com/mjpuma/CMIP_RiverBasin/actions/work
 
 ## Related watershed food-system research
 
-The agricultural characterization, population, national production-share and trade-network pipelines have moved to [WatershedFoodSystems](https://github.com/mjpuma/WatershedFoodSystems). The pre-separation climate/food software is preserved in [the historical branch](https://github.com/mjpuma/CMIP_RiverBasin/tree/archive/pre-watershed-split-2026-12-02).
+The agricultural characterization, population, national production-share and trade-network pipelines have moved to [WatershedFoodSystems](https://github.com/mjpuma/WatershedFood). The pre-separation climate/food software is preserved in [the historical branch](https://github.com/mjpuma/CMIP_RiverBasin/tree/archive/pre-watershed-split-2026-12-02).
 
 ## 1. Scientific objectives
 
