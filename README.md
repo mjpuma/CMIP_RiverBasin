@@ -1,6 +1,6 @@
 # <p align="center"><img src="assets/cmip_river_basin_logo.png" alt="CMIP River Basin logo: watershed, river network and climate model globe" width="720"></p>
 
-**Related research:** The [River Basin Food-System Typology (RBFST)](docs/FOOD_SYSTEM_TYPOLOGY.md) is a distinct but interoperable food-system analysis, currently colocated pending repository separation. Its initial 12-basin results, statistics, atlas review, limitations and migration priorities are documented in the [RBFST pilot results report](docs/RBFST_PILOT_RESULTS_REPORT.md). Empirical food-system classification remains pending.
+**Related research:** [Watershed Food Systems](https://github.com/mjpuma/WatershedFoodSystems) (separate repository; agricultural and food-system analysis).
 
 # CMIP River Basin
 
@@ -8,7 +8,7 @@
 
 This research software extends the original MATLAB CMIP5 river-basin analysis, including the Yenisei application, into a modular Python workflow for extracting, aggregating and comparing climate simulations over hydrologically meaningful regions.
 
-**Status (1 December 2026):** Historical temperature and precipitation extraction has succeeded across CMIP5, CMIP6 and CMIP7. The harmonized 1980–2004 baseline passed for six CMIP5 and six CMIP6 models; CMIP7 matched-family pilots passed for CanESM6-0-MR and UKESM1-3-LL. CMIP7 coverage is preliminary, not a balanced six-family ensemble. MapSPAM 46-crop overlay and GHS-POP population accounting have now passed numerical conservation checks, and the RBFST pilot atlas has run successfully; see the separate [results report](docs/RBFST_PILOT_RESULTS_REPORT.md).
+**Status (1 December 2026):** Historical temperature and precipitation extraction has succeeded across CMIP5, CMIP6 and CMIP7. The harmonized 1980–2004 baseline passed for six CMIP5 and six CMIP6 models; CMIP7 matched-family pilots passed for CanESM6-0-MR and UKESM1-3-LL. CMIP7 coverage is preliminary, not a balanced six-family ensemble. The food-system pilot is maintained in the separate WatershedFoodSystems repository.
 
 **Current manuscript priority:** [Focused ERL research plan](docs/ERL_RESEARCH_PLAN.md). Historical food-security-relevant basin evaluation; future projections and food-system modeling are outside the manuscript scope. This plan supersedes broader research objectives below, which describe potential software extensions.
 
@@ -51,11 +51,9 @@ The primary common period is now **1980–2004**, replacing 1981–2005 for the 
 
 The [harmonized workflow](https://github.com/mjpuma/CMIP_RiverBasin/actions/workflows/harmonized-baseline.yml) runs 24 model-variable jobs and two CRU TS v4.09 jobs, including the 1971–1980 observational file. It requires 300 consecutive months per series, preserves native calendars, and consolidates only after every extraction succeeds. Target: 312 model-basin-variable series, 93,600 monthly records and 624 method-specific diagnostic rows, including the separate Yenisei benchmark. Outputs reside in results/harmonized; full-period workflow execution succeeded. Independent basin boundary verification and durable publication archiving remain open.
 
-## Agricultural characterization status
+## Related watershed food-system research
 
-**MapSPAM-based estimand (2 December 2026):** Agricultural characterization describes the published spatial allocations of MapSPAM 2020 v2r2, not an independent census of actual cultivation. Sum only valid reported quantities, weighted by basin overlap. An absent crop allocation contributes no reported quantity to the aggregate and to the fixed 46-category composition; this is an accounting convention, not an assertion that NoData is observed zero or that the crop is absent in reality. Preserve original masks and reported-allocation support separately. A basin with no reported positive harvested area has undefined diversity. Yield remains undefined at zero reported harvested area. Numerical verification is complete for the full-inventory conservation checks and original harvested-area conversion; source uncertainty and independent spatial validation remain limitations, not prerequisites for descriptive MapSPAM-based analysis. See [verification record](docs/MAPSPAM_VERIFICATION.md).
-
-MapSPAM 2020 v2r2 supplies all 46 crop categories (including nonfood crops), production, harvested area and irrigated production for the 12 research basins. All 1,656 basin–country conservation checks passed; the original harvested-area raster comparison returned zero mismatches across 429,235,200 positions. Positive production with reported zero harvested area is entirely compatible with whole-hectare rounding. Report yield as production divided by harvested area (t/ha) and irrigation dependence as irrigated production divided by total production. No empirical typology classification is claimed yet.
+The agricultural characterization, population, national production-share and trade-network pipelines have moved to [WatershedFoodSystems](https://github.com/mjpuma/WatershedFoodSystems). The pre-separation climate/food software is preserved in [the historical branch](https://github.com/mjpuma/CMIP_RiverBasin/tree/archive/pre-watershed-split-2026-12-02).
 
 ## 1. Scientific objectives
 
